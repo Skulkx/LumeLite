@@ -17,9 +17,11 @@
 - **TUI:** `dotnet run --project TUI -- <file>...` or the release artifact
   `LumeLite-<version>-tui-win-x64.zip`. The TUI has its own
   key help (`F1`/`?`) and its own README under [`TUI/README.md`](../TUI/README.md).
-- **PowerShell:** Requires PowerShell 7.6+ (module targets .NET 10). Import the
-  module manifest and load files before querying, e.g.
-  `Import-Module .\PowerShell\bin\Release\net10.0-windows\LumeLite.PowerShell.psd1`,
+- **PowerShell:** Requires PowerShell 7.6+ (module targets .NET 10). Unpack the release artifact
+  `LumeLite-<version>-powershell-win-x64.zip` (it includes the module and all parser plugins) and
+  import its manifest, or use the local build output during development. Load files before
+  querying, e.g.
+  `Import-Module .\LumeLite.PowerShell\LumeLite.PowerShell.psd1`,
   `Open-LogFile .\app.log`, then
   `Get-LogEntries -Level Error -Pattern timeout | Export-Log -Path .\out.csv -Format Csv`.
   The module uses the same Core composition and parser plugin loader as WPF/TUI, so all
@@ -55,9 +57,11 @@ generated files are gitignored; real device dumps such as
 - Parser plugins are located under `Plugins/Parser*`; the build copies them to
   `plugins/<AssemblyName>/<AssemblyName>.dll` next to the exe.
 - Release ZIPs: `LumeLite-<version>-wpf-win-x64.zip`,
-  `LumeLite-<version>-tui-win-x64.zip` and per plugin
-  `<AssemblyName>-<version>-win-x64.zip`. The release pipeline publishes only
+  `LumeLite-<version>-tui-win-x64.zip`, `LumeLite-<version>-powershell-win-x64.zip` and per
+  plugin `<AssemblyName>-<version>-win-x64.zip`. The release pipeline publishes only
   after tag `vX.Y.Z` and checks build, tests, ZIP contents and SHA256SUMS.
+- The PowerShell ZIP contains the module with all parser plugins under `plugins/`; WPF and TUI
+  need the desired parser plugin ZIPs unpacked into their application folder.
 - Without `ParserUniversalText`, unknown text files fail with a clear
   message; for a fallback this plugin must be unpacked.
 - **Plugins are executable code:** Only unpack into the

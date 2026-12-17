@@ -73,6 +73,7 @@ fail with a clear error message.
 - to build: .NET SDK 10
 - to run the framework-dependent release ZIPs: .NET 10 Runtime (win-x64),
   for WPF the .NET 10 Desktop Runtime
+- for the PowerShell module: PowerShell 7.6 or newer
 
 ## Releases
 
@@ -80,6 +81,7 @@ The release artifacts are framework-dependent and are packaged separately:
 
 - `LumeLite-<version>-wpf-win-x64.zip`
 - `LumeLite-<version>-tui-win-x64.zip`
+- `LumeLite-<version>-powershell-win-x64.zip`
 - `<Plugin>-<version>-win-x64.zip`, e.g. `PerfCounterRecorder-<version>-win-x64.zip`
   or `ParserUniversalText-<version>-win-x64.zip`; each plugin project under `Plugins/`
   is packaged individually
@@ -89,6 +91,11 @@ generated sample logs). The required plugin ZIPs are unpacked into the
 application folder as needed; they create `plugins/<Name>/`. For the parsers, the
 desired parser plugins are unpacked individually, at least `ParserUniversalText` for the
 fallback. Each plugin can be updated independently.
+
+The PowerShell ZIP contains the binary module (`LumeLite.PowerShell.psd1`, `.dll`, `.ps1xml`
+and its private dependencies), the module README and all parser plugins under `plugins/`, so
+it works in PowerShell 7.6+ without separately unpacking parser plugins. Per-plugin ZIPs can
+still update individual parsers inside the module folder.
 
 For local builds (without `-p:IncludeParserPlugins=false`), WPF, TUI and the PowerShell
 module build the parser plugins too and copy them automatically into their output folder.

@@ -81,6 +81,20 @@ jobs:
           dotnet publish TUI/LumeLite.TUI.csproj @common -p:IncludeParserPlugins=false -o staging/tui
           if ($LASTEXITCODE -ne 0) { throw "TUI publish failed" }
 
+          # PowerShell module: framework-dependent, without RID-specific host files, with all parser
+          # plugins bundled in plugins/<Name>/. The manifest version is synced to the release tag.
+          dotnet publish PowerShell/LumeLite.PowerShell.csproj -c Release --no-restore "-p:Version=$version" -p:DebugType=None -p:DebugSymbols=false -p:IncludeParserPlugins=true -o staging/powershell
+          if ($LASTEXITCODE -ne 0) { throw "PowerShell module publish failed" }
+
+          $psd1 = 'staging/powershell/LumeLite.PowerShell.psd1'
+          if (-not (Test-Path $psd1)) { throw "PowerShell module manifest missing in publish output" }
+          $manifest = Get-Content $psd1 -Raw
+          $manifest = $manifest -replace "(?m)ModuleVersion\s*=\s*'[^']+'", "ModuleVersion        = '$version'"
+          Set-Content $psd1 $manifest -Encoding utf8
+          if (-not (Test-Path 'staging/powershell/plugins/ParserUniversalText/ParserUniversalText.dll')) {
+            throw "Parser plugins were not copied into the PowerShell module output"
+          }
+
           # Every plugin project under Plugins/ (PerfCounterRecorder and the parser plugins)
           # ships in its own ZIP, so a new plugin project needs no workflow change.
           $pluginPlugins = @()
@@ -112,6 +126,7 @@ jobs:
           New-Item -ItemType Directory -Force artifacts | Out-Null
           Compress-Archive -Path staging/wpf/* -DestinationPath "artifacts/LumeLite-$version-wpf-win-x64.zip" -CompressionLevel Optimal
           Compress-Archive -Path staging/tui/* -DestinationPath "artifacts/LumeLite-$version-tui-win-x64.zip" -CompressionLevel Optimal
+          Compress-Archive -Path staging/powershell/* -DestinationPath "artifacts/LumeLite-$version-powershell-win-x64.zip" -CompressionLevel Optimal
           foreach ($plugin in Get-ChildItem staging/plugins -Directory) {
             Compress-Archive -Path "$($plugin.FullName)/plugins" -DestinationPath "artifacts/$($plugin.Name)-$version-win-x64.zip" -CompressionLevel Optimal
           }

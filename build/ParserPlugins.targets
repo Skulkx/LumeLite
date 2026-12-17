@@ -51,4 +51,21 @@
           DestinationFiles="@(_ParserPluginFile->'$(OutDir)plugins\%(PluginName)\%(RecursiveDir)%(Filename)%(Extension)')"
           SkipUnchangedFiles="true" />
   </Target>
+
+  <!-- `dotnet publish -o` does not copy the build-time plugin folder into PublishDir. -->
+  <Target Name="CopyParserPluginsToPublish" AfterTargets="Publish" Condition="'$(IncludeParserPlugins)' == 'true'">
+    <MSBuild Projects="@(ParserPluginProject)" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_ParserPluginPublishTarget" />
+    </MSBuild>
+    <ItemGroup>
+      <_ParserPluginPublishFile Include="%(_ParserPluginPublishTarget.RootDir)%(_ParserPluginPublishTarget.Directory)**\*.*">
+        <PluginName>%(_ParserPluginPublishTarget.Filename)</PluginName>
+      </_ParserPluginPublishFile>
+      <_ParserPluginPublishFile Remove="%(_ParserPluginPublishTarget.RootDir)%(_ParserPluginPublishTarget.Directory)**\*.pdb" />
+      <_ParserPluginPublishFile Remove="%(_ParserPluginPublishTarget.RootDir)%(_ParserPluginPublishTarget.Directory)LumeLite.Core.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ParserPluginPublishFile)"
+          DestinationFiles="@(_ParserPluginPublishFile->'$(PublishDir)plugins\%(PluginName)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
 </Project>

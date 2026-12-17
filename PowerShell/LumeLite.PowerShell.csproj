@@ -25,7 +25,18 @@
   <ItemGroup>
     <None Include="LumeLite.PowerShell.ps1xml" CopyToOutputDirectory="PreserveNewest"/>
     <None Include="LumeLite.PowerShell.psd1" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="README.md" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
+
+  <!-- The PowerShell host provides System.Management.Automation. Publish still copies its
+       transitive native/runtime payload under runtimes/; remove that host-specific payload. -->
+  <Target Name="CleanPowerShellPublishOutput" AfterTargets="Publish">
+    <ItemGroup>
+      <_PowerShellHostRuntimeFile Include="$(PublishDir)runtimes\**\*" />
+    </ItemGroup>
+    <Delete Files="@(_PowerShellHostRuntimeFile)" />
+    <RemoveDir Directories="$(PublishDir)runtimes" />
+  </Target>
 
   <!-- Parser plugins are loaded from plugins/<Name>/ by Core's shared PluginLoader, like WPF and TUI. -->
   <Import Project="..\build\ParserPlugins.targets" />

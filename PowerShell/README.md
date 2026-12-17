@@ -9,15 +9,26 @@ Prerequisites: Windows, PowerShell 7.6 or newer (the module targets .NET 10).
 
 ## Loading
 
+From the release ZIP (includes the module, dependencies and all parser plugins):
+
 ```pwsh
-Import-Module .\PowerShell\bin\Release\net10.0-windows\LumeLite.PowerShell.psd1
-Get-LogParser   # loaded parsers from the plugin folder
+Expand-Archive .\LumeLite-1.0.0-powershell-win-x64.zip -DestinationPath .\LumeLite.PowerShell
+Import-Module .\LumeLite.PowerShell\LumeLite.PowerShell.psd1
+Get-LogParser   # loaded parsers from the bundled plugin folder
 Get-LogPlugin   # loaded plugins and load diagnostics
 ```
 
+From a local build:
+
+```pwsh
+Import-Module .\PowerShell\bin\Release\net10.0-windows\LumeLite.PowerShell.psd1
+Get-LogParser
+Get-LogPlugin
+```
+
 If the `plugins` folder is missing next to the module, `Get-LogParser` is empty and opening
-files fails with a clear "Universal Text" fallback message. A local build creates the folder
-via `build/ParserPlugins.targets`.
+files fails with a clear "Universal Text" fallback message. A local build and the release ZIP
+create the folder via `build/ParserPlugins.targets`.
 
 ## Cmdlets
 
