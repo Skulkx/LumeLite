@@ -5,10 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <RootNamespace>LumeLite.PowerShell</RootNamespace>
+    <AssemblyName>LumeLite.PowerShell</AssemblyName>
+    <!-- A binary PowerShell module loaded by pwsh needs its private dependencies next to the DLL.
+         The PowerShell SDK itself is provided by the host and is excluded from the runtime assets. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="System.Management.Automation" Version="7.6.11" />
+    <PackageReference Include="System.Management.Automation" Version="7.6.11" ExcludeAssets="runtime" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <!-- Overrides the transitive 8.0.1 pulled in by System.Management.Automation: GHSA-846f-f764-76mx. -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="11.0.1" />
@@ -16,14 +20,14 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Core\LumeLite.Core.csproj" />
-    <ProjectReference Include="..\Plugins\ParserCmTrace\ParserCmTrace.csproj" />
-    <ProjectReference Include="..\Plugins\ParserLinuxLogs\ParserLinuxLogs.csproj" />
-    <ProjectReference Include="..\Plugins\ParserUniversalText\ParserUniversalText.csproj" />
-    <ProjectReference Include="..\Plugins\ParserWindowsLogs\ParserWindowsLogs.csproj" />
   </ItemGroup>
 
   <ItemGroup>
     <None Include="LumeLite.PowerShell.ps1xml" CopyToOutputDirectory="PreserveNewest"/>
+    <None Include="LumeLite.PowerShell.psd1" CopyToOutputDirectory="PreserveNewest"/>
   </ItemGroup>
+
+  <!-- Parser plugins are loaded from plugins/<Name>/ by Core's shared PluginLoader, like WPF and TUI. -->
+  <Import Project="..\build\ParserPlugins.targets" />
 
 </Project>

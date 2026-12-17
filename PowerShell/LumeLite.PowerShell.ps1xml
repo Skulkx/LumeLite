@@ -28,6 +28,32 @@
             </TableControl>
         </View>
         <View>
+            <Name>LogSource</Name>
+            <ViewSelectedBy>
+                <TypeName>LumeLite.Core.Models.LogSource</TypeName>
+            </ViewSelectedBy>
+            <TableControl>
+                <TableHeaders>
+                    <TableColumnHeader><Label>DisplayName</Label><Width>28</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>Parser</Label><Width>20</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>Entries</Label><Width>12</Width><Alignment>Right</Alignment></TableColumnHeader>
+                    <TableColumnHeader><Label>Live</Label><Width>6</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>FilePath</Label><Width>70</Width></TableColumnHeader>
+                </TableHeaders>
+                <TableRowEntries>
+                    <TableRowEntry>
+                        <TableColumnItems>
+                            <TableColumnItem><PropertyName>DisplayName</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>ParserName</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>EntryCount</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>IsLiveMode</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>FilePath</PropertyName></TableColumnItem>
+                        </TableColumnItems>
+                    </TableRowEntry>
+                </TableRowEntries>
+            </TableControl>
+        </View>
+        <View>
             <Name>LogStatistics</Name>
             <ViewSelectedBy>
                 <TypeName>LumeLite.Core.Models.LogStatistics</TypeName>
@@ -37,16 +63,100 @@
                     <ListEntry>
                         <ListItems>
                             <ListItem><PropertyName>TotalEntries</PropertyName></ListItem>
+                            <ListItem><PropertyName>CriticalCount</PropertyName></ListItem>
                             <ListItem><PropertyName>ErrorCount</PropertyName></ListItem>
                             <ListItem><PropertyName>WarningCount</PropertyName></ListItem>
                             <ListItem><PropertyName>InfoCount</PropertyName></ListItem>
+                            <ListItem><PropertyName>DebugCount</PropertyName></ListItem>
+                            <ListItem><PropertyName>TraceCount</PropertyName></ListItem>
+                            <ListItem><PropertyName>UnknownCount</PropertyName></ListItem>
+                            <ListItem><PropertyName>EntriesWithTimestamp</PropertyName></ListItem>
                             <ListItem><PropertyName>FirstEntry</PropertyName></ListItem>
                             <ListItem><PropertyName>LastEntry</PropertyName></ListItem>
                             <ListItem><PropertyName>LogDurationFormatted</PropertyName></ListItem>
+                            <ListItem><PropertyName>EntriesPerHour</PropertyName></ListItem>
+                            <ListItem><PropertyName>ErrorsPerHour</PropertyName></ListItem>
+                            <ListItem><PropertyName>BusiestMinuteStart</PropertyName></ListItem>
+                            <ListItem><PropertyName>BusiestMinuteCount</PropertyName></ListItem>
+                            <ListItem><PropertyName>LongestSilenceFormatted</PropertyName></ListItem>
+                            <ListItem><PropertyName>PerSourceStats</PropertyName></ListItem>
+                            <ListItem><PropertyName>TopCategories</PropertyName></ListItem>
+                            <ListItem><PropertyName>TopErrors</PropertyName></ListItem>
                         </ListItems>
                     </ListEntry>
                 </ListEntries>
             </ListControl>
+        </View>
+        <View>
+            <Name>AnalysisResult</Name>
+            <ViewSelectedBy>
+                <TypeName>LumeLite.Core.Models.AnalysisResult</TypeName>
+            </ViewSelectedBy>
+            <ListControl>
+                <ListEntries>
+                    <ListEntry>
+                        <ListItems>
+                            <ListItem><PropertyName>Severity</PropertyName></ListItem>
+                            <ListItem><PropertyName>AnalyzerName</PropertyName></ListItem>
+                            <ListItem><PropertyName>Title</PropertyName></ListItem>
+                            <ListItem><PropertyName>Description</PropertyName></ListItem>
+                            <ListItem><PropertyName>SuggestedFix</PropertyName></ListItem>
+                            <ListItem><PropertyName>DetectedAt</PropertyName></ListItem>
+                            <ListItem><PropertyName>RelatedEntryIds</PropertyName></ListItem>
+                        </ListItems>
+                    </ListEntry>
+                </ListEntries>
+            </ListControl>
+        </View>
+        <View>
+            <Name>LogTimelineBucket</Name>
+            <ViewSelectedBy>
+                <TypeName>LumeLite.PowerShell.Models.LogTimelineBucket</TypeName>
+            </ViewSelectedBy>
+            <TableControl>
+                <TableHeaders>
+                    <TableColumnHeader><Label>Start</Label><Width>23</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>End</Label><Width>23</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>Count</Label><Width>10</Width><Alignment>Right</Alignment></TableColumnHeader>
+                    <TableColumnHeader><Label>Errors</Label><Width>10</Width><Alignment>Right</Alignment></TableColumnHeader>
+                    <TableColumnHeader><Label>Warnings</Label><Width>10</Width><Alignment>Right</Alignment></TableColumnHeader>
+                </TableHeaders>
+                <TableRowEntries>
+                    <TableRowEntry>
+                        <TableColumnItems>
+                            <TableColumnItem><PropertyName>Start</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>End</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>Count</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>ErrorCount</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>WarningCount</PropertyName></TableColumnItem>
+                        </TableColumnItems>
+                    </TableRowEntry>
+                </TableRowEntries>
+            </TableControl>
+        </View>
+        <View>
+            <Name>LoadedPluginInfo</Name>
+            <ViewSelectedBy>
+                <TypeName>LumeLite.PowerShell.Infrastructure.LoadedPluginInfo</TypeName>
+            </ViewSelectedBy>
+            <TableControl>
+                <TableHeaders>
+                    <TableColumnHeader><Label>Id</Label><Width>26</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>DisplayName</Label><Width>40</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>Version</Label><Width>10</Width></TableColumnHeader>
+                    <TableColumnHeader><Label>AssemblyName</Label><Width>28</Width></TableColumnHeader>
+                </TableHeaders>
+                <TableRowEntries>
+                    <TableRowEntry>
+                        <TableColumnItems>
+                            <TableColumnItem><PropertyName>Id</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>DisplayName</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>Version</PropertyName></TableColumnItem>
+                            <TableColumnItem><PropertyName>AssemblyName</PropertyName></TableColumnItem>
+                        </TableColumnItems>
+                    </TableRowEntry>
+                </TableRowEntries>
+            </TableControl>
         </View>
     </ViewDefinitions>
 </Configuration>

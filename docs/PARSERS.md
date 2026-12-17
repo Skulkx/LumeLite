@@ -52,8 +52,8 @@ Notes on the table:
   `Android-Performance`, `Android-Security und Funk`, `Android-Ressourcen`,
   `Android-Akku`) evaluate exclusively entries from sources whose parser is exactly
   `Android Logcat`; in mixed sessions they ignore the other sources.
-  WPF and TUI register the same analyzer factories; the PowerShell binding
-  works without analyzers.
+  WPF, TUI and PowerShell register the same analyzer factories; the PowerShell binding
+  uses the same plugin loader and therefore exposes the same analyzer set.
 - **PerfMon/BLG files** (PDH-CSV and `.blg`) are not log parser targets: They
   are recognized as metric sources and read via `PdhCsvMetricReader` or `relog.exe`
   respectively.

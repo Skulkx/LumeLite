@@ -1,11 +1,12 @@
 using System.Management.Automation;
 using LumeLite.Core.Models;
+using LumeLite.Core.Services;
 using LumeLite.PowerShell.Infrastructure;
 
 namespace LumeLite.PowerShell.Cmdlets;
 
 [Cmdlet(VerbsCommon.Open, "LogFile")]
-[OutputType(typeof(LogEntry))]
+[OutputType(typeof(LogSource))]
 public class OpenLogFileCmdlet : PSCmdlet
 {
     [Parameter(Mandatory = true, Position = 0, ValueFromPipeline = true)]
@@ -16,10 +17,21 @@ public class OpenLogFileCmdlet : PSCmdlet
 
     protected override void ProcessRecord()
     {
-        var svc = ServiceLocator.GetLogService();
-        foreach (var p in Path)
+        LogService svc = ServiceLocator.GetLogService();
+
+        foreach (string rawPath in Path)
         {
-            var fullPath = System.IO.Path.GetFullPath(p);
+            string fullPath;
+            try
+            {
+                fullPath = SessionState.Path.GetUnresolvedProviderPathFromPSPath(rawPath);
+            }
+            catch (Exception ex)
+            {
+                WriteError(new ErrorRecord(ex, "InvalidPath", ErrorCategory.InvalidArgument, rawPath));
+                continue;
+            }
+
             if (!System.IO.File.Exists(fullPath))
             {
                 WriteError(new ErrorRecord(
@@ -27,10 +39,29 @@ public class OpenLogFileCmdlet : PSCmdlet
                     "FileNotFound", ErrorCategory.ObjectNotFound, fullPath));
                 continue;
             }
-            svc.LoadFileAsync(fullPath, LiveMode.IsPresent).GetAwaiter().GetResult();
 
-            // Streams straight into the pipeline instead of accumulating a list first.
-            foreach (var e in svc.StreamEntries(fullPath)) WriteObject(e);
+            LogSource? existing = svc.GetSources()
+                .FirstOrDefault(s => string.Equals(s.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                WriteVerbose($"Already loaded: {existing.FilePath}");
+                WriteObject(existing);
+                continue;
+            }
+
+            try
+            {
+                svc.LoadFileAsync(fullPath, LiveMode.IsPresent).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                WriteError(new ErrorRecord(ex, "LoadFailed", ErrorCategory.ReadError, fullPath));
+                continue;
+            }
+
+            LogSource? loaded = svc.GetSources()
+                .FirstOrDefault(s => string.Equals(s.FilePath, fullPath, StringComparison.OrdinalIgnoreCase));
+            if (loaded is not null) WriteObject(loaded);
         }
     }
 }

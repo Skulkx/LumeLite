@@ -17,10 +17,16 @@
 - **TUI:** `dotnet run --project TUI -- <file>...` or the release artifact
   `LumeLite-<version>-tui-win-x64.zip`. The TUI has its own
   key help (`F1`/`?`) and its own README under [`TUI/README.md`](../TUI/README.md).
-- **PowerShell:** Load the module and e.g.
-  use `Open-LogFile .\app.log | Export-Log -Path .\out.csv -Format Csv`.
-  The PowerShell integration registers a reduced parser selection and no
-  analyzers.
+- **PowerShell:** Requires PowerShell 7.6+ (module targets .NET 10). Import the
+  module manifest and load files before querying, e.g.
+  `Import-Module .\PowerShell\bin\Release\net10.0-windows\LumeLite.PowerShell.psd1`,
+  `Open-LogFile .\app.log`, then
+  `Get-LogEntries -Level Error -Pattern timeout | Export-Log -Path .\out.csv -Format Csv`.
+  The module uses the same Core composition and parser plugin loader as WPF/TUI, so all
+  15 parsers and all analyzer factories are available; see
+  [`PowerShell/README.md`](../PowerShell/README.md) for the cmdlet reference.
+  `Open-LogFile` loads into the session store and outputs `LogSource` summaries; entries are
+  streamed lazily by `Get-LogEntries` / `Search-Log`. `Close-LogFile` releases sources.
 
 ## Building and testing
 

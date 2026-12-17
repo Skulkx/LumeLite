@@ -162,30 +162,6 @@
           "Microsoft.Extensions.DependencyInjection.Abstractions": "[11.0.1, )",
           "System.Diagnostics.EventLog": "[11.0.1, )"
         }
-      },
-      "parsercmtrace": {
-        "type": "Project",
-        "dependencies": {
-          "LumeLite.Core": "[1.0.0, )"
-        }
-      },
-      "parserlinuxlogs": {
-        "type": "Project",
-        "dependencies": {
-          "LumeLite.Core": "[1.0.0, )"
-        }
-      },
-      "parseruniversaltext": {
-        "type": "Project",
-        "dependencies": {
-          "LumeLite.Core": "[1.0.0, )"
-        }
-      },
-      "parserwindowslogs": {
-        "type": "Project",
-        "dependencies": {
-          "LumeLite.Core": "[1.0.0, )"
-        }
       }
     },
     "net10.0-windows7.0/win-x64": {

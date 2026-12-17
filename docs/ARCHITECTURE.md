@@ -41,12 +41,12 @@ memory footprint.
 | `Plugins/...PerfCounterRecorder` | Optional plugin for live recording of Windows performance counters |
 | `WPF` | MVVM interface, panels, timeline, detail/analysis view, settings and theme switching |
 | `TUI` | Windowless workspace (`TuiWorkspace`) and Terminal.Gui view |
-| `PowerShell` | Cmdlets `Open-LogFile`, `Search-Log`, `Get-LogEntries`, `Get-LogStatistics`, `Export-Log` on the same Core |
+| `PowerShell` | Module `LumeLite.PowerShell` with cmdlets `Open-LogFile`, `Get-LogSource`, `Close-LogFile`, `Get-LogEntries`, `Search-Log`, `Get-LogStatistics`, `Get-LogAnalysis`, `Get-LogTimeline`, `Export-Log`, `Get-LogParser`, `Get-LogPlugin` on the same Core composition and plugin loader |
 
 ## Plugins
 
-- Parser plugins are loaded at startup from `plugins/<Name>/<Name>.dll` (WPF and
-  TUI; PowerShell references the required parser projects directly).
+- Parser plugins are loaded at startup from `plugins/<Name>/<Name>.dll` (WPF, TUI
+  and PowerShell; `build/ParserPlugins.targets` copies them into every host's output).
 - Each plugin gets its own collectible `AssemblyLoadContext`; Core and
   contract assemblies come from the default context so that `ILogViewerPlugin`
   remains type-identical.

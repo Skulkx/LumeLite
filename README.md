@@ -90,8 +90,8 @@ application folder as needed; they create `plugins/<Name>/`. For the parsers, th
 desired parser plugins are unpacked individually, at least `ParserUniversalText` for the
 fallback. Each plugin can be updated independently.
 
-For local builds (without `-p:IncludeParserPlugins=false`), WPF and TUI build the
-parser plugins too and copy them automatically into their output folder.
+For local builds (without `-p:IncludeParserPlugins=false`), WPF, TUI and the PowerShell
+module build the parser plugins too and copy them automatically into their output folder.
 
 ## Building and testing
 
@@ -157,7 +157,8 @@ git config core.hooksPath .githooks
 - `TUI/` is the Terminal.Gui interface; further notes are in
   [`TUI/README.md`](TUI/README.md).
 - `Plugins/` contains optional plugin assemblies (parsers and PerfCounterRecorder).
-- `PowerShell/` contains the PowerShell integration.
+- `PowerShell/` contains the PowerShell 7.6 binary module (`LumeLite.PowerShell.psd1`); see
+  [`PowerShell/README.md`](PowerShell/README.md).
 
 The data path is designed for large files: files are mapped, indexed in blocks
 in parallel and kept as fixed records; the visible rows are

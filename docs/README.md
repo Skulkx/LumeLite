@@ -13,6 +13,7 @@ the GitHub wiki:
 - [Security and trust boundaries](../SECURITY.md) – security posture,
   measures, deliberate residual risks and reporting channels
 - [TUI manual](../TUI/README.md) – keys, mouse, filters and session of the TUI
+- [PowerShell module](../PowerShell/README.md) – cmdlets for loading, filtering, analysis and export
 
 ## Getting started
 
