@@ -1,0 +1,30 @@
+﻿<Application x:Class="LumeLite.WPF.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LumeLite.WPF"
+             xmlns:conv="clr-namespace:LumeLite.WPF.Converters">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+
+            <!-- Converters -->
+            <conv:HexToSolidBrushConverter         x:Key="HexToBrush"/>
+            <conv:HexToSourceRowBrushConverter      x:Key="HexToRowBrush"/>
+            <conv:LogLevelToColorConverter          x:Key="LevelToColor"/>
+            <conv:LogLevelToBadgeColorConverter     x:Key="LevelToBadge"/>
+            <conv:BoolToVisibilityConverter         x:Key="BoolToVis"/>
+            <conv:BoolToVisibilityConverter         x:Key="InvBoolToVis" Invert="True"/>
+            <conv:NullToVisibilityConverter         x:Key="NullToVis"/>
+            <conv:IntToVisibilityConverter          x:Key="IntToVis"/>
+            <conv:AnalysisSeverityToColorConverter  x:Key="SeverityToColor"/>
+            <conv:RatioToWidthConverter             x:Key="RatioToWidth"/>
+            <conv:RatioToPercentConverter           x:Key="RatioToPercent"/>
+            <conv:HighlightResultConverter          x:Key="HighlightEval"/>
+            <conv:SourceFocusDimmedConverter         x:Key="FocusDimmed"/>
+            <conv:StringToVisibilityConverter        x:Key="StringToVis"/>
+            <conv:PanelPinChromeConverter            x:Key="PanelPinChrome"/>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

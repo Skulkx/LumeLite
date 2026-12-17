@@ -1,0 +1,31 @@
+<UserControl x:Class="LumeLite.WPF.Controls.PanelChrome"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--
+      Der DataContext ist der PanelStateViewModel des jeweiligen Panels. Ein gemeinsames
+      Steuerelement statt vier handgebauter Knopfpaare: vier Kopien hätten vier Gelegenheiten,
+      sich in Abstand, Tooltip und Größe zu unterscheiden.
+    -->
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+
+        <!--
+          Style direkt per DynamicResource statt über einen BasedOn-Style mit DataTrigger: die
+          App tauscht die Theme-Wörterbücher zur Laufzeit aus (ThemeService.Apply), und
+          Style.BasedOn akzeptiert nur StaticResource — das würde den Knopf beim ersten Theme-
+          Wechsel im alten Aussehen einfrieren. Opacity und ToolTip kommen deshalb über einen
+          Converter auf State statt über einen abgeleiteten Style.
+        -->
+        <Button Command="{Binding TogglePinCommand}" Content="📌"
+                Style="{DynamicResource FlatButton}"
+                AutomationProperties.Name="{Binding State, Converter={StaticResource PanelPinChrome}, ConverterParameter=ToolTip}"
+                FontSize="11" Padding="4,1" Margin="0,0,2,0"
+                Opacity="{Binding State, Converter={StaticResource PanelPinChrome}, ConverterParameter=Opacity}"
+                ToolTip="{Binding State, Converter={StaticResource PanelPinChrome}, ConverterParameter=ToolTip}"/>
+
+        <Button Command="{Binding CloseCommand}" Content="✕"
+                Style="{DynamicResource FlatButton}"
+                AutomationProperties.Name="Panel schließen"
+                FontSize="11" Padding="4,1"
+                ToolTip="Panel schließen — zurück über View → Panels"/>
+    </StackPanel>
+</UserControl>

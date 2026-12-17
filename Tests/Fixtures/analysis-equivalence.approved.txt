@@ -1,0 +1,56 @@
+== ANALYZERS ==
+[Critical] Repeated Message Detection | Error burst: 539 errors in 60s
+  desc: Error storm starting at 19:48:31. 539 errors within 60 seconds.
+  fix:  Check what event triggered the error cascade at this timestamp. Review system events, deployments, or scheduled tasks around this time.
+  ids:  50 first=5 last=483
+[Error] Known Error Patterns | NullPointerException (2x)
+  desc: Null reference/pointer exception. First occurrence: 19:48:36
+  fix:  A variable was used before being initialized. Enable crash dumps and review stack traces. Add null checks in calling code.
+  ids:  2 first=2678 last=2786
+[Error] Known Error Patterns | Permission Denied (2x)
+  desc: File system or resource permission denied. First occurrence: 19:48:32
+  fix:  Check file/directory permissions (ls -la / icacls). Run process with appropriate user context. Review SELinux/AppArmor policies.
+  ids:  2 first=599 last=1679
+[Warning] Known Error Patterns | Timeout (31x)
+  desc: Operation timeout detected. First occurrence: 19:48:32
+  fix:  Check network latency and service response times. Increase timeout thresholds if appropriate. Investigate underlying service performance.
+  ids:  31 first=363 last=2603
+[Warning] Repeated Message Detection | Repeated Warning: Unknown dynamite feature providerinstaller.dynamite (34x)
+  desc: This message appears 34 times (1.1 % of all entries). This may indicate a loop or recurring error condition.
+  fix:  Investigate the root cause of this recurring message. Check if this is expected behavior or a feedback loop. Consider adding circuit-breaker logic or rate limiting to the logging.
+  ids:  34 first=1212 last=2945
+[Warning] Repeated Message Detection | Repeated Warning: } (16x)
+  desc: This message appears 16 times (0.5 % of all entries). This may indicate a loop or recurring error condition.
+  fix:  Investigate the root cause of this recurring message. Check if this is expected behavior or a feedback loop. Consider adding circuit-breaker logic or rate limiting to the logging.
+  ids:  16 first=1376 last=1621
+[Warning] Repeated Message Detection | Repeated Warning: SyntheticOperationsLogger unable to log "com.google.android.… (12x)
+  desc: This message appears 12 times (0.4 % of all entries). This may indicate a loop or recurring error condition.
+  fix:  Investigate the root cause of this recurring message. Check if this is expected behavior or a feedback loop. Consider adding circuit-breaker logic or rate limiting to the logging.
+  ids:  12 first=2821 last=2887
+[Warning] Repeated Message Detection | Repeated Warning: Unable to open '/data/user_de/0/com.google.android.gms/app_c… (11x)
+  desc: This message appears 11 times (0.4 % of all entries). This may indicate a loop or recurring error condition.
+  fix:  Investigate the root cause of this recurring message. Check if this is expected behavior or a feedback loop. Consider adding circuit-breaker logic or rate limiting to the logging.
+  ids:  11 first=1912 last=2925
+== STATISTICS ==
+TotalEntries=3000
+Critical=0 Error=96 Warning=443 Info=1417 Debug=1007 Trace=37 Unknown=0
+EntriesWithTimestamp=3000
+First=2026-08-10 19:48:31.859 Last=2026-08-10 19:48:37.579
+EntriesPerHour=1888111.888112 ErrorsPerHour=60419.580420 EntriesPerMinute=31468.531469
+BusiestMinute=2026-08-10 19:48:00.000 x3000
+BusiestHour=2026-08-10 19:00:00.000 x3000
+LongestSilence=1200000
+Source: analysis-equivalence-logcat.log parser=Android Logcat total=3000 err=96 warn=443
+Category: ActivityManager count=150 ratio=0.05000000
+Category: Finsky:background count=130 ratio=0.04333333
+Category: Firebase-Installations count=108 ratio=0.03600000
+Category: SPL count=93 ratio=0.03100000
+Category: NetworkScheduler.Stats count=90 ratio=0.03000000
+Category: Routine@Core[4.2.00.52] count=88 ratio=0.02933333
+Category: DynamiteModule count=81 ratio=0.02700000
+Category: CAE count=80 ratio=0.02666667
+TopError: [Error] count=9 Not starting debugger since process cannot load the jdwp agent.
+TopError: [Error] count=4 ERROR: could not load root hash from incremental install
+TopError: [Error] count=4 sendContextData:132, slocationcore h 177 m 55 s 0
+TopError: [Error] count=4 create_send_context_data:63, slocationcore create_send_context_data
+TopError: [Error] count=4 handle_sns_client_event:77, slocationcore_event: msgid:1025

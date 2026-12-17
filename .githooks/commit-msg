@@ -1,0 +1,26 @@
+#!/bin/sh
+# Validate commit messages: Conventional Commits subject and English wording.
+msg_file="$1"
+
+# Ignore comment lines and trailing blank lines.
+content=$(grep -v '^#' "$msg_file" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+subject=$(printf '%s\n' "$content" | sed -n '1p')
+
+subject_pattern='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([A-Za-z0-9._/-]+\))?!?: .+'
+if ! printf '%s\n' "$subject" | grep -Eq "$subject_pattern"; then
+  echo "commit-msg: subject must use Conventional Commits in English, e.g. 'feat: add timeline zoom'." >&2
+  exit 1
+fi
+
+if printf '%s\n' "$content" | grep -Eq '[ÄÖÜäöüß]'; then
+  echo "commit-msg: commit messages must be written in English (found German umlauts/ß)." >&2
+  exit 1
+fi
+
+german_pattern='(^|[^[:alnum:]_])(und|der|die|das|den|dem|des|ein|eine|einen|einem|einer|ist|sind|wird|werden|wurde|wurden|nicht|fuer|für|von|auf|bei|aus|als|auch|nur|noch|dass|wenn|oder|aber|nach|ueber|über|unter|durch|kann|muss|soll|sollte|zwischen|damit|dabei|hier|diese|dieser|dieses|jede|jeder|kein|keine|schon|bereits|wieder|immer|weil|obwohl|beim|zur|zum|vom|datei|dateien|quelle|quellen|fehler|wert|werte|eintrag|eintraege|einträge|ansicht|fenster|bereich|auswahl|laden|speichern|pruefen|prüfen|loeschen|löschen|schliessen|schließen|oeffnen|öffnen)([^[:alnum:]_]|$)|(^|[^[:alnum:]_])[a-z]+(ieren|iert|ierte|ierter|ierten)([^[:alnum:]_]|$)|(^|[^[:alnum:]_])(uebersetz|übersetz|aender|änder|aktualisier|anpass|ergaenz|ergänz|entfern|hinzufueg|hinzufüg|korrigier|loesch|lösch|verbesser|behebt|beheben|waehrend|während|beruecksichtig|berücksichtig|verschieb|umbenenn|ersetz|enthaelt|enthält|hinzu)'
+if printf '%s\n' "$content" | grep -Eiq "$german_pattern"; then
+  echo "commit-msg: commit messages must be written in English (German wording detected)." >&2
+  exit 1
+fi
+
+exit 0

@@ -1,0 +1,26 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+  - package-ecosystem: nuget
+    directories:
+      - /
+      - /Core
+      - /WPF
+      - /TUI
+      - /PowerShell
+      - /Plugins/LumeLite.Plugins.PerfCounterRecorder
+      - /Tests
+      - /Tests.Tui
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns:
+          - "*"

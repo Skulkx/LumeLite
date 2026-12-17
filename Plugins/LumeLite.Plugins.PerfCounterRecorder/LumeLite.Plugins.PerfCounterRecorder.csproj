@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>LumeLite.Plugins.PerfCounterRecorder</RootNamespace>
+    <!-- Short assembly name so the plugin sits at plugins/PerfCounterRecorder/PerfCounterRecorder.dll. -->
+    <AssemblyName>PerfCounterRecorder</AssemblyName>
+    <!-- WindowsBase for DispatcherTimer; the toolbar item itself only uses ICommand. -->
+    <UseWPF>true</UseWPF>
+    <!-- A plugin is copied as a self-contained folder; without this a library build leaves
+         its NuGet runtime assets (PerformanceCounter, ConfigurationManager) behind. -->
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\LumeLite.Core.csproj" />
+  </ItemGroup>
+
+</Project>

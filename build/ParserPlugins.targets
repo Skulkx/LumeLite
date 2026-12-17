@@ -1,0 +1,54 @@
+<Project>
+  <!--
+    Parser plugins are independent assemblies under Plugins/. WPF and TUI build them and copy
+    each into plugins/<AssemblyName>/ next to the host executable. Release builds pass
+    IncludeParserPlugins=false so parser plugins ship as separate ZIPs instead.
+  -->
+  <PropertyGroup>
+    <IncludeParserPlugins Condition="'$(IncludeParserPlugins)' == ''">true</IncludeParserPlugins>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IncludeParserPlugins)' == 'true'">
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserCmTrace\ParserCmTrace.csproj">
+      <PluginName>ParserCmTrace</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserCsv\ParserCsv.csproj">
+      <PluginName>ParserCsv</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserJson\ParserJson.csproj">
+      <PluginName>ParserJson</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserLinuxLogs\ParserLinuxLogs.csproj">
+      <PluginName>ParserLinuxLogs</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserLogcat\ParserLogcat.csproj">
+      <PluginName>ParserLogcat</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserUniversalText\ParserUniversalText.csproj">
+      <PluginName>ParserUniversalText</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserWeb\ParserWeb.csproj">
+      <PluginName>ParserWeb</PluginName>
+    </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserWindowsLogs\ParserWindowsLogs.csproj">
+      <PluginName>ParserWindowsLogs</PluginName>
+    </ParserPluginProject>
+    <ProjectReference Include="@(ParserPluginProject)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Target Name="CopyParserPlugins" AfterTargets="Build" Condition="'$(IncludeParserPlugins)' == 'true'">
+    <MSBuild Projects="@(ParserPluginProject)" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_ParserPluginTarget" />
+    </MSBuild>
+    <ItemGroup>
+      <_ParserPluginFile Include="%(_ParserPluginTarget.RootDir)%(_ParserPluginTarget.Directory)**\*.*">
+        <PluginName>%(_ParserPluginTarget.Filename)</PluginName>
+      </_ParserPluginFile>
+      <_ParserPluginFile Remove="%(_ParserPluginTarget.RootDir)%(_ParserPluginTarget.Directory)**\*.pdb" />
+      <_ParserPluginFile Remove="%(_ParserPluginTarget.RootDir)%(_ParserPluginTarget.Directory)LumeLite.Core.dll" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_ParserPluginFile)"
+          DestinationFiles="@(_ParserPluginFile->'$(OutDir)plugins\%(PluginName)\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>

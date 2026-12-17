@@ -1,0 +1,94 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <RootNamespace>LumeLite.WPF</RootNamespace>
+    <AssemblyName>LumeLite</AssemblyName>
+    <ApplicationIcon>Assets\AppIcon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Window icon (MainWindow.Icon); the same .ico is embedded as the exe icon above. -->
+    <Resource Include="Assets\AppIcon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Core\LumeLite.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Plugins are built and copied into plugins/<Name>/ beside the executable, never referenced
+       by the shell. A barebone build can pass /p:IncludePerfCounterRecorderPlugin=false to ship
+       without the recorder; the loader simply finds no plugin folder. -->
+  <PropertyGroup>
+    <PerfCounterRecorderPluginProject>$(MSBuildProjectDirectory)\..\Plugins\LumeLite.Plugins.PerfCounterRecorder\LumeLite.Plugins.PerfCounterRecorder.csproj</PerfCounterRecorderPluginProject>
+    <IncludePerfCounterRecorderPlugin Condition="'$(IncludePerfCounterRecorderPlugin)' == ''">true</IncludePerfCounterRecorderPlugin>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(IncludePerfCounterRecorderPlugin)' == 'true'">
+    <!-- ReferenceOutputAssembly=false: build order only. The assembly must not land in the
+         main output nor become a compile-time dependency of WPF. -->
+    <ProjectReference Include="$(PerfCounterRecorderPluginProject)" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <Target Name="CopyPerfCounterRecorderPlugin" AfterTargets="Build"
+          Condition="'$(IncludePerfCounterRecorderPlugin)' == 'true'">
+    <MSBuild Projects="$(PerfCounterRecorderPluginProject)" Targets="GetTargetPath">
+      <Output TaskParameter="TargetOutputs" ItemName="_PerfCounterRecorderPluginAssembly" />
+    </MSBuild>
+    <ItemGroup>
+      <_PerfCounterRecorderPluginOutput Include="%(_PerfCounterRecorderPluginAssembly.RootDir)%(_PerfCounterRecorderPluginAssembly.Directory)**\*.*"
+                                        Exclude="%(_PerfCounterRecorderPluginAssembly.RootDir)%(_PerfCounterRecorderPluginAssembly.Directory)**\*.pdb;%(_PerfCounterRecorderPluginAssembly.RootDir)%(_PerfCounterRecorderPluginAssembly.Directory)LumeLite.Core.dll" />
+    </ItemGroup>
+    <!-- Replace the folder instead of overwriting: a renamed or removed plugin file must not
+         linger from an earlier build. -->
+    <RemoveDir Directories="$(OutDir)plugins\PerfCounterRecorder" />
+    <Copy SourceFiles="@(_PerfCounterRecorderPluginOutput)"
+          DestinationFiles="@(_PerfCounterRecorderPluginOutput->'$(OutDir)plugins\PerfCounterRecorder\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- ══ Sample logs ══════════════════════════════════════════════════════════
+       Three ~2 MB logs in three different formats, copied next to the executable
+       so the app can be pointed at real mixed-format data without hunting for
+       test files. They are generated rather than committed: 6 MB of synthetic
+       text does not belong in git, and the generator is seeded, so every machine
+       gets byte-identical files.
+
+       Generation runs only when a file is missing, so incremental builds do not
+       pay for it. If the script cannot run the build still succeeds - the samples
+       are a convenience, not a build input. -->
+  <PropertyGroup>
+    <SampleLogDir>$(MSBuildProjectDirectory)\..\samples</SampleLogDir>
+  </PropertyGroup>
+
+  <Target Name="GenerateSampleLogs" BeforeTargets="Build"
+          Condition="!Exists('$(SampleLogDir)\sample-app-universal.log')
+                  Or !Exists('$(SampleLogDir)\sample-ccmexec-cmtrace.log')
+                  Or !Exists('$(SampleLogDir)\sample-service-jsonlines.json')">
+    <Message Importance="high" Text="Generating sample logs in $(SampleLogDir)..." />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(SampleLogDir)\generate-samples.ps1&quot;"
+          ContinueOnError="true" />
+  </Target>
+
+  <!-- Collected inside the target, not in a static ItemGroup: on a clean checkout the
+       files do not exist yet when the project is evaluated, so a glob would be empty. -->
+  <Target Name="CopySampleLogs" AfterTargets="Build" DependsOnTargets="GenerateSampleLogs">
+    <ItemGroup>
+      <SampleLogFile Include="$(SampleLogDir)\*.log;$(SampleLogDir)\*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(SampleLogFile)" DestinationFolder="$(OutDir)samples"
+          SkipUnchangedFiles="true" Condition="'@(SampleLogFile)' != ''" />
+  </Target>
+
+  <Import Project="..\build\ParserPlugins.targets" />
+
+</Project>

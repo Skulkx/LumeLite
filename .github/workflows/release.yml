@@ -1,0 +1,160 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+# Default-deny; the build job is read-only, only the release job gets write scopes.
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: "1"
+  NUGET_XMLDOC_MODE: skip
+
+jobs:
+  build-release:
+    name: Build and test release artifacts
+    runs-on: windows-2025
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up .NET SDKs
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Validate release tag
+        id: meta
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          if ($tag -notmatch '^v(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$') {
+            throw "Release tag must look like v1.2.3 or v1.2.3-rc.1 (got '$tag')."
+          }
+          "version=$($Matches[1])" >> $env:GITHUB_OUTPUT
+
+      - name: Restore locked dependencies
+        shell: pwsh
+        run: |
+          dotnet restore LumeLite.slnx --locked-mode
+          dotnet restore Tests/LumeLite.Tests.csproj --locked-mode
+          dotnet restore Tests.Tui/LumeLite.TuiTests.csproj --locked-mode
+
+      - name: Build and test before packaging
+        shell: pwsh
+        run: |
+          dotnet build LumeLite.slnx -c Release --no-restore -warnaserror
+          dotnet build Tests/LumeLite.Tests.csproj -c Release --no-restore -warnaserror
+          dotnet build Tests.Tui/LumeLite.TuiTests.csproj -c Release --no-restore -warnaserror
+          dotnet test Tests/LumeLite.Tests.csproj -c Release --no-build --filter "Category!=Performance" --logger "console;verbosity=minimal"
+          dotnet test Tests.Tui/LumeLite.TuiTests.csproj -c Release --no-build --logger "console;verbosity=minimal"
+
+      - name: Publish framework-dependent artifacts
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          $common = @('-c','Release','-r','win-x64','--self-contained','false','--no-restore',"-p:Version=$version",'-p:DebugType=None','-p:DebugSymbols=false')
+
+          dotnet publish WPF/LumeLite.WPF.csproj @common -p:IncludePerfCounterRecorderPlugin=false -p:IncludeParserPlugins=false -o staging/wpf
+          if ($LASTEXITCODE -ne 0) { throw "WPF publish failed" }
+
+          dotnet publish TUI/LumeLite.TUI.csproj @common -p:IncludeParserPlugins=false -o staging/tui
+          if ($LASTEXITCODE -ne 0) { throw "TUI publish failed" }
+
+          # Every plugin project under Plugins/ (PerfCounterRecorder and the parser plugins)
+          # ships in its own ZIP, so a new plugin project needs no workflow change.
+          $pluginPlugins = @()
+          foreach ($proj in Get-ChildItem Plugins -Recurse -Filter '*.csproj' | Where-Object { $_.FullName -notmatch '\\(bin|obj)\\' }) {
+            $assemblyName = (& dotnet msbuild $proj.FullName -getProperty:AssemblyName).Trim()
+            if ($LASTEXITCODE -ne 0 -or -not $assemblyName) { throw "Cannot read AssemblyName from $($proj.FullName)" }
+            $pluginOut = "staging/plugins/$assemblyName/plugins/$assemblyName"
+            dotnet publish $proj.FullName @common -o $pluginOut
+            if ($LASTEXITCODE -ne 0) { throw "Plugin publish failed: $assemblyName" }
+            # The host already ships Core; a second copy in the plugin folder would shadow it.
+            Remove-Item "$pluginOut/LumeLite.Core.dll" -ErrorAction SilentlyContinue
+            $pluginPlugins += @{ Name = $assemblyName; Path = "staging/plugins/$assemblyName/plugins" }
+          }
+          if ($pluginPlugins.Count -eq 0) { throw "No plugin projects found under Plugins/" }
+
+      - name: Stage samples and create ZIPs
+        shell: pwsh
+        run: |
+          $version = "${{ steps.meta.outputs.version }}"
+          if (-not (Test-Path samples/sample-app-universal.log)) {
+            & pwsh -NoProfile -File samples/generate-samples.ps1
+            if ($LASTEXITCODE -ne 0) { throw "Sample generation failed" }
+          }
+          foreach ($dir in @('staging/wpf','staging/tui')) {
+            New-Item -ItemType Directory -Force "$dir/samples" | Out-Null
+            Copy-Item samples/sample-*.log, samples/sample-*.json "$dir/samples"
+          }
+
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Compress-Archive -Path staging/wpf/* -DestinationPath "artifacts/LumeLite-$version-wpf-win-x64.zip" -CompressionLevel Optimal
+          Compress-Archive -Path staging/tui/* -DestinationPath "artifacts/LumeLite-$version-tui-win-x64.zip" -CompressionLevel Optimal
+          foreach ($plugin in Get-ChildItem staging/plugins -Directory) {
+            Compress-Archive -Path "$($plugin.FullName)/plugins" -DestinationPath "artifacts/$($plugin.Name)-$version-win-x64.zip" -CompressionLevel Optimal
+          }
+
+          Get-ChildItem artifacts/*.zip | ForEach-Object {
+            $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $($_.Name)"
+          } | Set-Content artifacts/SHA256SUMS.txt -Encoding ascii
+
+      - name: Upload release assets
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+  publish-release:
+    name: Publish GitHub release
+    needs: build-release
+    runs-on: ubuntu-24.04
+    environment: release
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Download release assets
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: artifacts
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: artifacts/*.zip
+
+      - name: Create GitHub release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" artifacts/*.zip artifacts/SHA256SUMS.txt \
+            --repo "$GITHUB_REPOSITORY" \
+            --verify-tag \
+            --generate-notes \
+            --title "LumeLite $GITHUB_REF_NAME"

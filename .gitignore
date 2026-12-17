@@ -1,0 +1,52 @@
+## Build output
+bin/
+obj/
+*.user
+*.suo
+.vs/
+publish/
+
+## Worktrees
+.worktrees/
+
+## Claude Code local settings
+.claude/settings.local.json
+
+## Lokaler Wayfinder-Tracker und Agent-/Entwurfsnotizen (bleiben lokal)
+.scratch/
+.superpowers/
+docs/superpowers/
+docs/PROJECT_SPEC.md
+AGENTS.md
+CLAUDE.md
+CODEX.md
+
+## NuGet
+*.nupkg
+.nuget/
+
+## OS
+Thumbs.db
+.DS_Store
+
+## IDE
+.idea/
+*.swp
+
+## Logs / test artifacts
+*.log
+TestResults/
+
+## Test-Fixtures sind bewusst eingecheckt, obwohl sie auf .log enden — der Referenzdump
+## selbst liegt nicht im Repository, ohne diese Ausnahme waere der Aequivalenztest ueberall
+## sonst wirkungslos.
+!Tests/Fixtures/*.log
+
+## Das Ist-Ergebnis eines fehlgeschlagenen Baseline-Vergleichs — zum Anschauen, nie zum Einchecken.
+Tests/Fixtures/*.received.txt
+
+## Sample logs - generated on build by samples/generate-samples.ps1, never committed
+samples/*.log
+samples/*.json
+## Echte Geraetedumps wie samples/real-S20fe-logcat.log bleiben lokal
+samples/real-*.log

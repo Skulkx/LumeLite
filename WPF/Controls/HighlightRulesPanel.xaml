@@ -1,0 +1,135 @@
+<UserControl x:Class="LumeLite.WPF.Controls.HighlightRulesPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:models="clr-namespace:LumeLite.Core.Models;assembly=LumeLite.Core">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Padding="12,8,12,6">
+            <DockPanel>
+                <TextBlock Text="HIGHLIGHT RULES" Foreground="{DynamicResource TextSecondaryBrush}"
+                           FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <Button DockPanel.Dock="Right" Style="{DynamicResource AccentButton}"
+                        Content="+ New" Padding="8,3" FontSize="11" Margin="4,0,0,0"
+                        Command="{Binding AddHighlightRuleCommand}"/>
+                <Button DockPanel.Dock="Right" Style="{DynamicResource FlatButton}"
+                        Content="🔄 Refresh" Padding="8,3" FontSize="11"
+                        ToolTip="Re-apply all highlight rules to the log list now"
+                        Command="{Binding RefreshHighlightingCommand}"/>
+                <Button DockPanel.Dock="Right" Style="{DynamicResource IconButton}"
+                        Content="?" FontSize="11" Padding="5,2" Margin="0,0,2,0"
+                        AutomationProperties.Name="Highlight rule help"
+                        ToolTip="First matching enabled rule wins."/>
+            </DockPanel>
+        </Border>
+        <Separator DockPanel.Dock="Top"/>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="6,0">
+            <ItemsControl ItemsSource="{Binding HighlightRules}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Margin="0,3" Padding="10" CornerRadius="6"
+                                Background="{DynamicResource BgSubtleBrush}"
+                                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1">
+                            <StackPanel>
+                                <!-- Header row -->
+                                <DockPanel Margin="0,0,0,6">
+                                    <CheckBox IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                              Click="RuleControl_Changed"/>
+                                    <Button DockPanel.Dock="Right" Style="{DynamicResource IconButton}"
+                                            Content="✕" FontSize="11"
+                                            AutomationProperties.Name="Remove highlight rule"
+                                            ToolTip="Remove highlight rule"
+                                            Command="{Binding DataContext.RemoveHighlightRuleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            CommandParameter="{Binding}"/>
+                                    <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
+                                             Background="Transparent" BorderThickness="0"
+                                             Foreground="{DynamicResource TextPrimaryBrush}" FontWeight="SemiBold"
+                                             FontSize="12" Padding="0" VerticalAlignment="Center"
+                                             LostFocus="RuleControl_Changed"/>
+                                </DockPanel>
+
+                                <!-- Pattern row -->
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="80"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox Grid.Column="0" Margin="0,0,4,0"
+                                              SelectedItem="{Binding MatchMode}"
+                                              FontSize="11" Padding="4,3"
+                                              SelectionChanged="RuleCombo_SelectionChanged">
+                                        <models:TriggerMatchMode>Contains</models:TriggerMatchMode>
+                                        <models:TriggerMatchMode>Regex</models:TriggerMatchMode>
+                                        <models:TriggerMatchMode>Exact</models:TriggerMatchMode>
+                                    </ComboBox>
+                                    <TextBox Grid.Column="1"
+                                             Text="{Binding Pattern, UpdateSourceTrigger=PropertyChanged}"
+                                             FontFamily="{DynamicResource MonoFont}" FontSize="11"
+                                             ToolTip="Pattern to match against log messages"
+                                             LostFocus="RuleControl_Changed"/>
+                                </Grid>
+
+                                <!-- Color preview + pickers -->
+                                <DockPanel>
+                                    <TextBlock Text="Colors:" Foreground="{DynamicResource TextSecondaryBrush}"
+                                               FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <!-- Background color dropdown -->
+                                    <ComboBox Width="52" Margin="0,0,4,0" Padding="2"
+                                              ToolTip="Background color"
+                                              ItemsSource="{Binding DataContext.HighlightColorPresets, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              SelectedItem="{Binding BackgroundColorHex}"
+                                              SelectionChanged="RuleCombo_SelectionChanged">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="36" Height="16" CornerRadius="3"
+                                                        Background="{Binding Converter={StaticResource HexToBrush}}"
+                                                        BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <!-- Foreground color dropdown -->
+                                    <ComboBox Width="52" Margin="0,0,8,0" Padding="2"
+                                              ToolTip="Text color"
+                                              ItemsSource="{Binding DataContext.HighlightColorPresets, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                              SelectedItem="{Binding ForegroundColorHex}"
+                                              SelectionChanged="RuleCombo_SelectionChanged">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Width="36" Height="16" CornerRadius="3"
+                                                        Background="{Binding Converter={StaticResource HexToBrush}}"
+                                                        BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1"/>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+
+                                    <!-- Preview text -->
+                                    <Border CornerRadius="4" Padding="6,2" HorizontalAlignment="Left"
+                                            Background="{Binding BackgroundColorHex, Converter={StaticResource HexToBrush}}">
+                                        <TextBlock FontSize="11" VerticalAlignment="Center"
+                                                   Foreground="{Binding ForegroundColorHex, Converter={StaticResource HexToBrush}}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="Preview text"/>
+                                                    <Setter Property="FontWeight" Value="Normal"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Bold}" Value="True">
+                                                            <Setter Property="FontWeight" Value="Bold"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Border>
+
+                                    <CheckBox Content="Bold" IsChecked="{Binding Bold}"
+                                              VerticalAlignment="Center" Margin="8,0,0,0"
+                                              FontSize="11" Foreground="{DynamicResource TextSecondaryBrush}"
+                                              Click="RuleControl_Changed"/>
+                                </DockPanel>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

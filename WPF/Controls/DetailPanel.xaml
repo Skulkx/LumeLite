@@ -1,0 +1,334 @@
+<UserControl x:Class="LumeLite.WPF.Controls.DetailPanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LumeLite.WPF.Controls"
+             Background="{DynamicResource BgSurfaceBrush}">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Header: identity on the left, the most important actions next to it, panel chrome far right. -->
+        <Border Grid.Row="0" Background="{DynamicResource BgSubtleBrush}"
+                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1"
+                Padding="8,4,6,4">
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedEntry}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+            <DockPanel LastChildFill="True">
+                <local:PanelChrome DockPanel.Dock="Right" Margin="6,0,0,0"
+                                   DataContext="{Binding PanelLayout.Detail}"/>
+
+                <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                        <TextBlock Text="{Binding SelectedEntry.Timestamp, StringFormat='HH:mm:ss.fff'}"
+                                   ToolTip="{Binding SelectedEntry.Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}"
+                                   FontFamily="{DynamicResource MonoFont}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   VerticalAlignment="Center" Margin="0,0,8,0"/>
+                        <Border CornerRadius="3" Padding="6,1" Margin="0,0,8,0"
+                                Background="{Binding SelectedEntry.Level, Converter={StaticResource LevelToBadge}}">
+                            <TextBlock Text="{Binding SelectedEntry.Level}"
+                                       Foreground="{Binding SelectedEntry.Level, Converter={StaticResource LevelToColor}}"
+                                       FontWeight="SemiBold" FontSize="11"/>
+                        </Border>
+                        <TextBlock Text="{Binding SelectedEntry.SourceFileName}"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"
+                                   TextTrimming="CharacterEllipsis" MaxWidth="170"
+                                   ToolTip="{Binding SelectedEntry.SourceFile}"
+                                   VerticalAlignment="Center"/>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="DetailCopyButton" Content="Copy ▾"
+                                Style="{DynamicResource FlatButton}" FontSize="11" Padding="5,1"
+                                Margin="0,0,3,0" Click="CopyButton_Click"
+                                ToolTip="Copy this entry">
+                            <Button.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                                   RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="Copy message"
+                                              Command="{Binding CopyMessageCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                    <MenuItem Header="Copy raw line"
+                                              Command="{Binding CopyRawLineCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                    <MenuItem Header="Copy as JSON"
+                                              Command="{Binding CopyAsJsonCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+
+                        <Button Style="{DynamicResource FlatButton}" FontSize="11" Padding="5,1"
+                                Margin="0,0,3,0"
+                                Command="{Binding ToggleBookmarkCommand}"
+                                CommandParameter="{Binding SelectedEntry}"
+                                ToolTip="Add or remove a bookmark for this entry (Ctrl+B)">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Margin="0,0,4,0" Foreground="{DynamicResource WarningYellowBrush}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Text" Value="☆"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsSelectedEntryBookmarked}" Value="True">
+                                                    <Setter Property="Text" Value="★"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Text="Bookmark"/>
+                            </StackPanel>
+                        </Button>
+
+                        <Button x:Name="DetailFilterButton" Content="Filter ▾"
+                                Style="{DynamicResource FlatButton}" FontSize="11" Padding="5,1"
+                                Margin="0,0,3,0" Click="FilterButton_Click"
+                                ToolTip="Filter or focus around this entry">
+                            <Button.ContextMenu>
+                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                                   RelativeSource={RelativeSource Self}}">
+                                    <MenuItem Header="Focus this source"
+                                              Command="{Binding FocusSourceForEntryCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                    <MenuItem Header="Hide this source"
+                                              Command="{Binding HideSourceForEntryCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                    <Separator/>
+                                    <MenuItem Header="Filter by this category"
+                                              Command="{Binding FilterByCategoryCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                    <MenuItem Header="Exclude this category"
+                                              Command="{Binding ExcludeCategoryCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                    <Separator/>
+                                    <MenuItem Header="Focus ±30 s around this entry"
+                                              Command="{Binding FocusTimeAroundEntryCommand}"
+                                              CommandParameter="{Binding SelectedEntry}"/>
+                                </ContextMenu>
+                            </Button.ContextMenu>
+                        </Button>
+
+                        <Button Content="◀ Error" Style="{DynamicResource FlatButton}"
+                                FontSize="11" Padding="5,1" Margin="0,0,3,0"
+                                Command="{Binding PreviousErrorCommand}"
+                                ToolTip="Jump to the previous error in the filtered rows"/>
+                        <Button Content="Error ▶" Style="{DynamicResource FlatButton}"
+                                FontSize="11" Padding="5,1"
+                                Command="{Binding NextErrorCommand}"
+                                ToolTip="Jump to the next error in the filtered rows"/>
+                    </StackPanel>
+                </WrapPanel>
+            </DockPanel>
+        </Border>
+
+        <TabControl Grid.Row="1" Background="{DynamicResource BgSurfaceBrush}" BorderThickness="0">
+            <TabControl.Style>
+                <Style TargetType="TabControl">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedEntry}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TabControl.Style>
+
+            <!-- Tab 1: Parsed fields -->
+            <TabItem Header="Parsed Fields">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="8">
+                        <!--
+                          Vier Feldpaare nebeneinander statt sechs Felder untereinander: bei der
+                          Breite, die die Grid-Spalte hat, blieb rechts fast alles leer, waehrend
+                          das Panel in die Hoehe wuchs und dem Grid Platz nahm.
+                          Beschriftungsspalten sind Auto, nicht 100 — bei vier Paaren nebeneinander
+                          waere eine feste Breite Verschwendung.
+                        -->
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Timestamp -->
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Timestamp"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1"
+                                   Text="{Binding SelectedEntry.Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontFamily="{DynamicResource MonoFont}"
+                                   FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,0,4"/>
+
+                        <!-- Level -->
+                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Level"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                        <Border Grid.Row="0" Grid.Column="3" HorizontalAlignment="Left"
+                                CornerRadius="3" Padding="6,1" Margin="0,0,0,4"
+                                Background="{Binding SelectedEntry.Level, Converter={StaticResource LevelToBadge}}">
+                            <TextBlock Text="{Binding SelectedEntry.Level}"
+                                       Foreground="{Binding SelectedEntry.Level, Converter={StaticResource LevelToColor}}"
+                                       FontWeight="SemiBold" FontSize="11"/>
+                        </Border>
+
+                        <!-- Category -->
+                        <TextBlock Grid.Row="0" Grid.Column="4" Text="Category"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                        <TextBlock Grid.Row="0" Grid.Column="5" Text="{Binding SelectedEntry.Category}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,0,4"/>
+
+                        <!-- Source -->
+                        <TextBlock Grid.Row="0" Grid.Column="6" Text="Source"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                        <TextBlock Grid.Row="0" Grid.Column="7" Text="{Binding SelectedEntry.SourceFileName}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}"
+                                   TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding SelectedEntry.SourceFile}" Margin="0,0,0,4"/>
+
+                        <!-- Thread/PID -->
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Thread/PID"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,0,0,4">
+                            <TextBlock Text="{Binding SelectedEntry.ThreadId}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontSize="{DynamicResource FontSizeSmall}"/>
+                            <TextBlock Text=" / " Foreground="{DynamicResource TextMutedBrush}"
+                                       FontSize="{DynamicResource FontSizeSmall}"/>
+                            <TextBlock Text="{Binding SelectedEntry.ProcessId}"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       FontSize="{DynamicResource FontSizeSmall}"/>
+                        </StackPanel>
+
+                        <!-- Line # -->
+                        <TextBlock Grid.Row="1" Grid.Column="2" Text="Line #"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                        <TextBlock Grid.Row="1" Grid.Column="3" Text="{Binding SelectedEntry.LineNumber}"
+                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                   FontFamily="{DynamicResource MonoFont}"
+                                   FontSize="{DynamicResource FontSizeSmall}" Margin="0,0,0,4"/>
+
+                        <!-- Message -->
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Message"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   FontSize="{DynamicResource FontSizeSmall}" VerticalAlignment="Top" Margin="0,4,8,0"/>
+                        <TextBox Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="7"
+                                 Text="{Binding SelectedEntry.Message, Mode=OneWay}"
+                                 IsReadOnly="True" TextWrapping="Wrap"
+                                 BorderThickness="0" Background="Transparent"
+                                 Foreground="{DynamicResource TextPrimaryBrush}"
+                                 FontSize="{DynamicResource FontSizeSmall}" Margin="0,4,0,0"/>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Tab 2: Raw line -->
+            <TabItem Header="Raw Line">
+                <TextBox Text="{Binding SelectedEntry.RawLine, Mode=OneWay}"
+                         IsReadOnly="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         FontFamily="{DynamicResource MonoFont}"
+                         FontSize="{DynamicResource FontSizeSmall}"
+                         Background="{DynamicResource BgBaseBrush}"
+                         Foreground="{DynamicResource TextPrimaryBrush}"
+                         BorderThickness="0" Padding="8"/>
+            </TabItem>
+
+            <!-- Tab 3: the same event as seen by every source, ±30 s around it. -->
+            <TabItem Header="Neighbors ±30 s">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="{Binding NeighborStatus}"
+                               Margin="8,6,8,2" FontSize="11"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+
+                    <ListBox Grid.Row="1" ItemsSource="{Binding NeighborEntries}"
+                             BorderThickness="0" Background="Transparent"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid Margin="0,1">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <TextBlock Text="{Binding Timestamp, StringFormat='HH:mm:ss.fff'}"
+                                               FontFamily="{DynamicResource MonoFont}" FontSize="11"
+                                               Foreground="{DynamicResource TextSecondaryBrush}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding Level}"
+                                               Margin="8,0,0,0" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{Binding Level, Converter={StaticResource LevelToColor}}"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="2" Text="{Binding SourceFileName}"
+                                               Margin="8,0,0,0" FontSize="11"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                    <TextBlock Grid.Column="3" Text="{Binding Message}"
+                                               Margin="8,0,8,0" FontSize="11"
+                                               TextTrimming="CharacterEllipsis"
+                                               VerticalAlignment="Center"/>
+                                    <Button Grid.Column="4" Content="↗"
+                                            Style="{DynamicResource IconButton}"
+                                            AutomationProperties.Name="Jump to this entry in the main list"
+                                            FontSize="11" Padding="3,0"
+                                            Command="{Binding DataContext.JumpToEntryCommand,
+                                                               RelativeSource={RelativeSource AncestorType=ListBox}}"
+                                            CommandParameter="{Binding}"
+                                            ToolTip="Jump to this entry in the main list"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <TextBlock Grid.Row="0" Grid.RowSpan="2" Text="Select a row to inspect it."
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextMutedBrush}" FontSize="12">
+            <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedEntry}" Value="{x:Null}">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </TextBlock.Style>
+        </TextBlock>
+    </Grid>
+</UserControl>

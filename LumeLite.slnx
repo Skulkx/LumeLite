@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/Core/">
+    <Project Path="Core/LumeLite.Core.csproj" />
+  </Folder>
+  <Folder Name="/Plugins/">
+    <Project Path="Plugins/LumeLite.Plugins.PerfCounterRecorder/LumeLite.Plugins.PerfCounterRecorder.csproj" />
+    <Project Path="Plugins/ParserCmTrace/ParserCmTrace.csproj" />
+    <Project Path="Plugins/ParserCsv/ParserCsv.csproj" />
+    <Project Path="Plugins/ParserJson/ParserJson.csproj" />
+    <Project Path="Plugins/ParserLinuxLogs/ParserLinuxLogs.csproj" />
+    <Project Path="Plugins/ParserLogcat/ParserLogcat.csproj" />
+    <Project Path="Plugins/ParserUniversalText/ParserUniversalText.csproj" />
+    <Project Path="Plugins/ParserWeb/ParserWeb.csproj" />
+    <Project Path="Plugins/ParserWindowsLogs/ParserWindowsLogs.csproj" />
+  </Folder>
+  <Folder Name="/PowerShell/">
+    <Project Path="PowerShell/LumeLite.PowerShell.csproj" />
+  </Folder>
+  <Folder Name="/TUI/">
+    <Project Path="TUI/LumeLite.TUI.csproj" />
+  </Folder>
+  <Folder Name="/WPF/">
+    <Project Path="WPF/LumeLite.WPF.csproj" />
+  </Folder>
+</Solution>

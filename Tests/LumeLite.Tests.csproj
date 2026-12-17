@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>LumeLite.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\LumeLite.Core.csproj" />
+    <!-- VirtualizedEntryList lives in the WPF project but is plain, testable logic -->
+    <ProjectReference Include="..\WPF\LumeLite.WPF.csproj" />
+    <!-- Recorder and parser plugins: sampler, loader and parser integration are tested here -->
+    <ProjectReference Include="..\Plugins\LumeLite.Plugins.PerfCounterRecorder\LumeLite.Plugins.PerfCounterRecorder.csproj" />
+    <ProjectReference Include="..\Plugins\ParserCmTrace\ParserCmTrace.csproj" />
+    <ProjectReference Include="..\Plugins\ParserCsv\ParserCsv.csproj" />
+    <ProjectReference Include="..\Plugins\ParserJson\ParserJson.csproj" />
+    <ProjectReference Include="..\Plugins\ParserLinuxLogs\ParserLinuxLogs.csproj" />
+    <ProjectReference Include="..\Plugins\ParserLogcat\ParserLogcat.csproj" />
+    <ProjectReference Include="..\Plugins\ParserUniversalText\ParserUniversalText.csproj" />
+    <ProjectReference Include="..\Plugins\ParserWeb\ParserWeb.csproj" />
+    <ProjectReference Include="..\Plugins\ParserWindowsLogs\ParserWindowsLogs.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,1113 @@
+<Window x:Class="LumeLite.WPF.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:conv="clr-namespace:LumeLite.WPF.Converters"
+        xmlns:controls="clr-namespace:LumeLite.WPF.Controls"
+        mc:Ignorable="d"
+        Title="LumeLite"
+        Icon="Assets/AppIcon.ico"
+        Width="1680" Height="900"
+        Background="{DynamicResource BgBaseBrush}"
+        FontFamily="{DynamicResource UIFont}"
+        FontSize="{DynamicResource FontSizeNormal}"
+        Loaded="Window_Loaded"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        Drop="Window_Drop">
+
+    <Window.InputBindings>
+        <!-- These are the shortcuts the menus advertise. Ctrl+F is handled in
+             Window_PreviewKeyDown so it opens the bar instead of toggling it closed. -->
+        <KeyBinding Key="O"  Modifiers="Ctrl"       Command="{Binding LoadFilesCommand}"/>
+        <KeyBinding Key="O"  Modifiers="Ctrl+Shift" Command="{Binding AddFilesCommand}"/>
+        <KeyBinding Key="F3"                        Command="{Binding SearchNextCommand}"/>
+        <KeyBinding Key="F3" Modifiers="Shift"      Command="{Binding SearchPreviousCommand}"/>
+
+        <!-- Escape raeumt den Quellenfokus ab. Solange ein Panel ausgefahren ist, kommt es hier
+             gar nicht erst an: Window_PreviewKeyDown faengt die Taste dann ab. -->
+        <KeyBinding Key="Escape" Command="{Binding ClearFocusCommand}"/>
+    </Window.InputBindings>
+
+    <Window.Resources>
+        <Style x:Key="FilterChip" TargetType="Border">
+            <Setter Property="Background"      Value="{DynamicResource BgSubtleBrush}"/>
+            <Setter Property="BorderBrush"     Value="{DynamicResource BorderDefaultBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius"    Value="10"/>
+            <Setter Property="Padding"         Value="8,2"/>
+            <Setter Property="Margin"          Value="0,0,4,0"/>
+            <!-- TextBlocks inherit TextElement.Foreground; without it they fall back to the
+                 system default (black) and disappear on the dark surface. -->
+            <Setter Property="TextElement.Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>                          <!-- 0: Menu -->
+            <RowDefinition Height="Auto"/>                          <!-- 1: Toolbar -->
+            <RowDefinition Height="Auto"/>                          <!-- 2: Search (hidden) -->
+            <RowDefinition Height="*"/>                             <!-- 3: Main content (Grid + Detail) -->
+            <!-- Auto statt eines festen Pixelmaßes: der Thumb traegt seine Hoehe (4) schon
+                 selbst, und nur Auto schrumpft mit, wenn ApplyRow ihn beim Einklappen von
+                 Timeline auf Visibility.Collapsed setzt. Ein festes Height="4" bliebe stehen,
+                 auch wenn sein Inhalt unsichtbar wird — WPF schrumpft nur Auto-Zeilen mit. -->
+            <RowDefinition Height="Auto"/>                          <!-- 4: Splitter -->
+            <RowDefinition Height="Auto"/>                          <!-- 5: Metric legend -->
+            <!-- Benannt, nicht ueber den Index angesprochen: TimelineHeightThumb_DragDelta griff
+                 die Zeile frueher als RowDefinitions[8]. Als das Detail-Panel in die Grid-Spalte
+                 wanderte und zwei Zeilen entfielen, warf jeder Zug eine Ausnahme. -->
+            <RowDefinition x:Name="TimelineRow" Height="150" MinHeight="90"/>   <!-- 6: Timeline -->
+            <RowDefinition Height="Auto"/>                          <!-- 7: Kantenreiter Timeline -->
+            <RowDefinition Height="Auto"/>                          <!-- 8: Status bar -->
+        </Grid.RowDefinitions>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 0: Menu Bar                                         -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <Menu Grid.Row="0" Background="{DynamicResource BgSurfaceBrush}"
+              Foreground="{DynamicResource TextPrimaryBrush}">
+
+            <!-- File -->
+            <MenuItem Header="File">
+                <MenuItem Header="Load Log Files…" InputGestureText="Ctrl+O" Click="MenuFileLoad_Click"/>
+                <MenuItem Header="Add Log Files…" InputGestureText="Ctrl+Shift+O" Click="MenuFileAdd_Click"/>
+                <Separator/>
+                <MenuItem Header="Export">
+                    <MenuItem Header="CSV" Click="MenuExportCsv_Click"/>
+                    <MenuItem Header="TXT" Click="MenuExportTxt_Click"/>
+                    <MenuItem Header="HTML" Click="MenuExportHtml_Click"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Exit" Click="MenuFileExit_Click"/>
+            </MenuItem>
+
+            <!-- View -->
+            <MenuItem Header="View">
+                <MenuItem x:Name="MenuSearchBar" Header="Find Bar" InputGestureText="Ctrl+F"
+                          IsCheckable="True"
+                          IsChecked="{Binding IsSearchBarVisible, Mode=TwoWay}"
+                          Checked="MenuSearchBar_Checked"/>
+                <MenuItem Header="Panels">
+                    <MenuItem Header="{Binding PanelLayout.Sources.Title}"  IsCheckable="True"
+                              IsChecked="{Binding PanelLayout.Sources.IsOpen, Mode=TwoWay}"/>
+                    <MenuItem Header="{Binding PanelLayout.Analysis.Title}" IsCheckable="True"
+                              IsChecked="{Binding PanelLayout.Analysis.IsOpen, Mode=TwoWay}"/>
+                    <MenuItem Header="{Binding PanelLayout.Detail.Title}"   IsCheckable="True"
+                              IsChecked="{Binding PanelLayout.Detail.IsOpen, Mode=TwoWay}"/>
+                    <MenuItem Header="{Binding PanelLayout.Timeline.Title}" IsCheckable="True"
+                              IsChecked="{Binding PanelLayout.Timeline.IsOpen, Mode=TwoWay}"/>
+                </MenuItem>
+                <Separator/>
+                <MenuItem x:Name="MenuLightTheme" Header="Light Theme" Click="MenuLightTheme_Click"/>
+                <MenuItem x:Name="MenuDarkTheme" Header="Dark Theme" Click="MenuDarkTheme_Click"/>
+            </MenuItem>
+
+            <!-- Tools -->
+            <MenuItem Header="Tools">
+                <MenuItem Header="Highlight Rules" Click="MenuHighlightRules_Click"/>
+            </MenuItem>
+
+            <!-- Help -->
+            <MenuItem Header="Help">
+                <MenuItem Header="About" Click="MenuAbout_Click"/>
+            </MenuItem>
+        </Menu>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 1: Toolbar                                          -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <Border Grid.Row="1" Background="{DynamicResource ToolbarBrush}" Padding="8,4">
+            <StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <Button Content="Load…" Style="{DynamicResource FlatButton}" Margin="0,0,4,0"
+                        ToolTip="Close all open files and load a new selection"
+                        Click="ToolbarLoad_Click"/>
+                <Button Content="+ Add" Style="{DynamicResource FlatButton}" Margin="0,0,4,0"
+                        ToolTip="Add files to the ones already open"
+                        Click="ToolbarAdd_Click"/>
+                <Button x:Name="ExportButton" Content="{Binding ExportButtonContent}" Style="{DynamicResource FlatButton}"
+                        Margin="0,0,4,0" Click="ToolbarExport_Click">
+                    <Button.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                           RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="{Binding ExportTxtMenuHeader}" Click="MenuExportTxt_Click"/>
+                            <MenuItem Header="{Binding ExportCsvMenuHeader}" Click="MenuExportCsv_Click"/>
+                            <MenuItem Header="{Binding ExportHtmlMenuHeader}" Click="MenuExportHtml_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+                <Separator Style="{x:Null}" Width="1" Height="20" Background="{DynamicResource BorderDefaultBrush}"
+                           Margin="4,0"/>
+                <Grid Width="220" Margin="0,0,4,0" VerticalAlignment="Center">
+                    <TextBox x:Name="FilterBox" VerticalAlignment="Center"
+                             ToolTip="Filter rows (Ctrl+L). Prefix a term with ! to exclude it."
+                             Text="{Binding FilterText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <!-- Tag is ignored by the shared TextBox template, so the hint is a
+                         separate, hit-test-invisible layer that follows the text. -->
+                    <TextBlock Text="Filter logs…" IsHitTestVisible="False"
+                               Margin="9,0,0,0" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextMutedBrush}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Text, ElementName=FilterBox}" Value="">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+                <Button Content="✕" x:Name="ClearFilterButton" Style="{DynamicResource FlatButton}"
+                        AutomationProperties.Name="Clear the filter"
+                        Margin="0,0,4,0" Click="ClearFilter_Click" ToolTip="Clear the filter"/>
+                <Separator Style="{x:Null}" Width="1" Height="20" Background="{DynamicResource BorderDefaultBrush}"
+                           Margin="4,0"/>
+                <!-- Severity is a popover, not a row of pills: the button names the active
+                     preset and opens counted level chips. -->
+                <Button x:Name="SeverityButton" Style="{DynamicResource FlatButton}"
+                        Margin="0,0,4,0" Click="ToolbarSeverity_Click"
+                        ToolTip="Filter by severity (presets and individual levels). Counts cover all loaded sources.">
+                    <Button.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                   RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="All levels" Command="{Binding SetSeverityPresetCommand}"
+                                      CommandParameter="all"/>
+                            <MenuItem Header="Errors &amp; Critical" Command="{Binding SetSeverityPresetCommand}"
+                                      CommandParameter="errors"/>
+                            <MenuItem Header="Warnings &amp; worse" Command="{Binding SetSeverityPresetCommand}"
+                                      CommandParameter="warnings"/>
+                            <MenuItem Header="Info &amp; worse" Command="{Binding SetSeverityPresetCommand}"
+                                      CommandParameter="info"/>
+                            <Separator/>
+                            <MenuItem IsCheckable="True" IsChecked="{Binding ShowCritical, Mode=TwoWay}"
+                                      StaysOpenOnClick="True">
+                                <MenuItem.Icon><Ellipse Width="8" Height="8"
+                                                        Fill="{DynamicResource ErrorRedBrush}"/></MenuItem.Icon>
+                                <MenuItem.Header>
+                                    <TextBlock Text="{Binding CriticalLevelCount,
+                                                              StringFormat='Critical ({0:N0})'}"/>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem IsCheckable="True" IsChecked="{Binding ShowErrors, Mode=TwoWay}"
+                                      StaysOpenOnClick="True">
+                                <MenuItem.Icon><Ellipse Width="8" Height="8"
+                                                        Fill="{DynamicResource ErrorRedBrush}"/></MenuItem.Icon>
+                                <MenuItem.Header>
+                                    <TextBlock Text="{Binding ErrorLevelCount,
+                                                              StringFormat='Error ({0:N0})'}"/>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem IsCheckable="True" IsChecked="{Binding ShowWarnings, Mode=TwoWay}"
+                                      StaysOpenOnClick="True">
+                                <MenuItem.Icon><Ellipse Width="8" Height="8"
+                                                        Fill="{DynamicResource WarningYellowBrush}"/></MenuItem.Icon>
+                                <MenuItem.Header>
+                                    <TextBlock Text="{Binding WarningLevelCount,
+                                                              StringFormat='Warning ({0:N0})'}"/>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem IsCheckable="True" IsChecked="{Binding ShowInfo, Mode=TwoWay}"
+                                      StaysOpenOnClick="True">
+                                <MenuItem.Icon><Ellipse Width="8" Height="8"
+                                                        Fill="{DynamicResource AccentBlueBrush}"/></MenuItem.Icon>
+                                <MenuItem.Header>
+                                    <TextBlock Text="{Binding InfoLevelCount,
+                                                              StringFormat='Info ({0:N0})'}"/>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem IsCheckable="True" IsChecked="{Binding ShowDebug, Mode=TwoWay}"
+                                      StaysOpenOnClick="True">
+                                <MenuItem.Icon><Ellipse Width="8" Height="8"
+                                                        Fill="{DynamicResource SuccessGreenBrush}"/></MenuItem.Icon>
+                                <MenuItem.Header>
+                                    <TextBlock Text="{Binding DebugLevelCount,
+                                                              StringFormat='Debug ({0:N0})'}"/>
+                                </MenuItem.Header>
+                            </MenuItem>
+                            <MenuItem Header="+2 more">
+                                <MenuItem IsCheckable="True" IsChecked="{Binding ShowTrace, Mode=TwoWay}"
+                                          StaysOpenOnClick="True">
+                                    <MenuItem.Header>
+                                        <TextBlock Text="{Binding TraceLevelCount,
+                                                                  StringFormat='Verbose ({0:N0})'}"/>
+                                    </MenuItem.Header>
+                                </MenuItem>
+                                <MenuItem IsCheckable="True" IsChecked="{Binding ShowUnknown, Mode=TwoWay}"
+                                          StaysOpenOnClick="True">
+                                    <MenuItem.Header>
+                                        <TextBlock Text="{Binding UnknownLevelCount,
+                                                                  StringFormat='Unparsed ({0:N0})'}"/>
+                                    </MenuItem.Header>
+                                </MenuItem>
+                            </MenuItem>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding SeveritySummary}" VerticalAlignment="Center"/>
+                        <TextBlock Text=" ▾" VerticalAlignment="Center" Margin="4,0,0,0"/>
+                    </StackPanel>
+                </Button>
+                <Separator Style="{x:Null}" Width="1" Height="20" Background="{DynamicResource BorderDefaultBrush}"
+                           Margin="4,0"/>
+                <Button Content="🔍 Find" x:Name="SearchButton" Style="{DynamicResource FlatButton}"
+                        Margin="0,0,4,0" Click="ToolbarSearch_Click"
+                        ToolTip="Find within the filtered rows (Ctrl+F)"/>
+                <!-- Plugin entries: the shell does not know what a plugin does, it only
+                     renders whatever was contributed through IPluginHost.AddToolbarItem.
+                     No VerticalAlignment=Center on the host or item: toolbar buttons with
+                     default Stretch take the toolbar's full height (driven by the tallest
+                     neighbour, e.g. an emoji label); centring here made the Record button
+                     a couple of pixels shorter than Load/Add/Find/Theme. -->
+                <ItemsControl x:Name="PluginToolbarItems"
+                              Margin="8,0,0,0" Focusable="False">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <!-- Same padding and font as FlatButton and stretched to the
+                                 toolbar height, so the Record button matches its neighbours. -->
+                            <ToggleButton IsChecked="{Binding IsChecked, Mode=OneWay}"
+                                          Command="{Binding Command}"
+                                          Padding="12,6"
+                                          ToolTip="{Binding ToolTip}"
+                                          Style="{StaticResource RecordToggleButton}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding Glyph}" Margin="0,0,4,0"
+                                               Foreground="{Binding AccentBrushHex, Converter={StaticResource HexToBrush}}"/>
+                                    <TextBlock Text="{Binding Label}"
+                                               Visibility="{Binding IsChecked, Converter={StaticResource InvBoolToVis}}"/>
+                                    <TextBlock Text="{Binding ActiveLabel}"
+                                               Visibility="{Binding IsChecked, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                            </ToggleButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Separator Style="{x:Null}" Width="1" Height="20" Background="{DynamicResource BorderDefaultBrush}"
+                           Margin="4,0"/>
+                <Button x:Name="ThemeToggleButton" Click="ToolbarToggleTheme_Click">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource FlatButton}">
+                            <Setter Property="Content" Value="🌙 Dark"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsLightTheme}" Value="True">
+                                    <Setter Property="Content" Value="☀️ Light"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+            </StackPanel>
+
+            <!-- Active filter chips: one glanceable line for everything that narrows the
+                 rows. The text filter itself stays visible in its box above. -->
+            <WrapPanel Margin="0,4,0,0"
+                       Visibility="{Binding HasActiveFilters, Converter={StaticResource BoolToVis}}">
+                <Border Style="{DynamicResource FilterChip}"
+                        Visibility="{Binding HasNonDefaultSeverity, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding SeveritySummary}" FontSize="11"
+                                   VerticalAlignment="Center"/>
+                        <Button Content="✕" Style="{DynamicResource IconButton}"
+                                AutomationProperties.Name="Clear the severity filter"
+                                FontSize="11" Padding="2,0" Margin="6,0,0,0"
+                                Command="{Binding ClearSeverityCommand}"
+                                ToolTip="Clear the severity filter"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{DynamicResource FilterChip}"
+                        Visibility="{Binding HasFocusedSource, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding FocusedSource.DisplayName, StringFormat='source: {0}'}"
+                                   FontSize="11" VerticalAlignment="Center"/>
+                        <Button Content="✕" Style="{DynamicResource IconButton}"
+                                AutomationProperties.Name="Clear the source focus"
+                                FontSize="11" Padding="2,0" Margin="6,0,0,0"
+                                Command="{Binding ClearFocusCommand}"
+                                ToolTip="Clear the source focus"/>
+                    </StackPanel>
+                </Border>
+                <Border Style="{DynamicResource FilterChip}"
+                        Visibility="{Binding HasTimeRangeFilter, Converter={StaticResource BoolToVis}}">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="{Binding TimeRangeSummary}" FontSize="11"
+                                   VerticalAlignment="Center"/>
+                        <Button Content="✕" Style="{DynamicResource IconButton}"
+                                AutomationProperties.Name="Clear the time range"
+                                FontSize="11" Padding="2,0" Margin="6,0,0,0"
+                                Command="{Binding ClearTimeRangeCommand}"
+                                ToolTip="Clear the time range"/>
+                    </StackPanel>
+                </Border>
+                <Button Content="Clear all" Style="{DynamicResource FlatButton}"
+                        FontSize="11" Padding="6,1" VerticalAlignment="Center"
+                        Command="{Binding ClearAllFiltersCommand}"
+                        ToolTip="Clear all filters"/>
+            </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 2: Search Bar (Collapsed by default)                -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <Border x:Name="SearchBar" Grid.Row="2"
+                Visibility="{Binding IsSearchBarVisible, Converter={StaticResource BoolToVis}}"
+                Background="{DynamicResource BgSubtleBrush}" Padding="8,4">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Find" VerticalAlignment="Center" Margin="0,0,6,0"
+                           Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                <TextBox x:Name="SearchBox" Width="300" Margin="0,0,8,0"
+                         ToolTip="Find within the filtered rows"
+                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                <CheckBox x:Name="RegexCheck" Content="Regex" VerticalAlignment="Center" Margin="0,0,8,0"
+                          IsChecked="{Binding SearchIsRegex}"/>
+                <Button Content="◀" Style="{DynamicResource FlatButton}" x:Name="PrevMatchButton"
+                        AutomationProperties.Name="Previous match" ToolTip="Previous match"
+                        Margin="0,0,4,0" Click="PrevMatch_Click"/>
+                <Button Content="▶" Style="{DynamicResource FlatButton}" x:Name="NextMatchButton"
+                        AutomationProperties.Name="Next match" ToolTip="Next match"
+                        Margin="0,0,8,0" Click="NextMatch_Click"/>
+                <TextBlock x:Name="MatchCountLabel" Text="{Binding SearchStatus}" VerticalAlignment="Center"
+                           Foreground="{DynamicResource TextSecondaryBrush}"/>
+                <Button Content="✕" Style="{DynamicResource IconButton}" x:Name="CloseSearchButton"
+                        AutomationProperties.Name="Close the find bar" ToolTip="Close the find bar"
+                        Margin="8,0,0,0" Click="CloseSearch_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 3: Main content area (horizontal split)             -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <Grid Grid.Row="3">
+            <Grid.ColumnDefinitions>
+                <!-- Die beiden Auto-Spalten aussen tragen die Kantenreiter. Sie schrumpfen von
+                     selbst auf null, solange ihr Knopf Collapsed ist. -->
+                <ColumnDefinition Width="Auto"/>                                    <!-- 0: Reiter Sources -->
+                <ColumnDefinition x:Name="SourcesColumn"  Width="200" MinWidth="140"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*" MinWidth="400"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition x:Name="AnalysisColumn" Width="290" MinWidth="200"/>
+                <ColumnDefinition Width="Auto"/>                                    <!-- 6: Reiter Analysis -->
+            </Grid.ColumnDefinitions>
+
+            <!--
+              Der Reiter steht senkrecht ueber einen LayoutTransform, nicht ueber einen
+              RenderTransform: nur der LayoutTransform meldet dem Grid die gedrehten Masse, und
+              nur deshalb wird die Auto-Spalte so schmal wie der Text hoch ist. VerticalAlignment
+              muss gesetzt sein — mit dem Vorgabewert Stretch zoege sich der Knopf ueber die ganze
+              Hoehe des Hauptbereichs.
+            -->
+            <Button x:Name="SourcesTab" Grid.Column="0" Visibility="Collapsed"
+                    VerticalAlignment="Top" Margin="0,4,0,0"
+                    Style="{DynamicResource FlatButton}" FontSize="11" Padding="4,6"
+                    ToolTip="Panel ausfahren" Click="SourcesTab_Click">
+                <Button.LayoutTransform><RotateTransform Angle="-90"/></Button.LayoutTransform>
+                <TextBlock Text="{Binding PanelLayout.Sources.Title}"/>
+            </Button>
+
+            <!-- Left: Log sources (restored from v1.44's left-hand Sources panel) -->
+            <!--
+              Die Huelle bleibt beim Ausfahren im Grid stehen; nur ihr Inhalt wandert in die
+              Overlay-Ebene. Deshalb sitzen Grid.Column und Grid.Row an der Huelle, nicht an der
+              Steuerung — sonst muessten sie beim Zurueckraeumen rekonstruiert werden.
+            -->
+            <ContentControl x:Name="SourcesHost" Grid.Column="1">
+                <controls:FileListPanel DataContext="{Binding}"
+                                        BorderBrush="{DynamicResource BorderDefaultBrush}"
+                                        BorderThickness="0,0,1,0"/>
+            </ContentControl>
+
+            <GridSplitter x:Name="SourcesSplitter" Grid.Column="2" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext" DragCompleted="SourcesSplitter_DragCompleted"/>
+
+            <!-- Log list + scrollbar column -->
+            <Grid Grid.Column="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="20"/>
+                </Grid.ColumnDefinitions>
+                <!--
+                  Das Detail-Panel gehoert inhaltlich zum Grid — es zeigt den dort ausgewaehlten
+                  Eintrag — und liegt deshalb in dessen Spalte statt ueber die volle Fensterbreite.
+                  Die Liste und ihr Rollbalken tragen kein Grid.Row und landen damit in Zeile 0.
+                -->
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="120"/>
+                    <!-- Auto statt eines festen Pixelmaßes: der GridSplitter traegt seine Hoehe
+                         (4) schon selbst, und nur Auto schrumpft mit, wenn ApplyRow ihn beim
+                         Einklappen von Detail auf Visibility.Collapsed setzt. -->
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition x:Name="DetailRow" Height="120" MinHeight="60"/>
+                    <RowDefinition Height="Auto"/>                  <!-- 3: Kantenreiter Detail -->
+                </Grid.RowDefinitions>
+
+                <Grid Grid.Row="0" Grid.ColumnSpan="2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Bulk bar: hidden without selection, shown above the table for actions on many rows. -->
+                    <Border Grid.Row="0" Grid.ColumnSpan="2"
+                            Background="{DynamicResource BgSubtleBrush}"
+                            BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1"
+                            Padding="8,4"
+                            Visibility="{Binding HasSelectedEntries, Converter={StaticResource BoolToVis}}">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                <Button Content="Copy" Style="{DynamicResource FlatButton}"
+                                        FontSize="11" Padding="6,2" Margin="0,0,4,0"
+                                        Command="{Binding CopySelectedRawCommand}"
+                                        ToolTip="Copy raw lines of selected entries (Ctrl+C)"/>
+                                <Button x:Name="BulkExportButton" Content="Export ▾"
+                                        Style="{DynamicResource FlatButton}"
+                                        FontSize="11" Padding="6,2" Margin="0,0,4,0"
+                                        Click="ToolbarExport_Click"
+                                        ToolTip="Export selected entries">
+                                    <Button.ContextMenu>
+                                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                                           RelativeSource={RelativeSource Self}}">
+                                            <MenuItem Header="{Binding ExportTxtMenuHeader}" Click="MenuExportTxt_Click"/>
+                                            <MenuItem Header="{Binding ExportCsvMenuHeader}" Click="MenuExportCsv_Click"/>
+                                            <MenuItem Header="{Binding ExportHtmlMenuHeader}" Click="MenuExportHtml_Click"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                                <Button Content="Bookmark" Style="{DynamicResource FlatButton}"
+                                        FontSize="11" Padding="6,2" Margin="0,0,4,0"
+                                        Command="{Binding ToggleBookmarkSelectionCommand}"
+                                        ToolTip="Add or remove bookmarks for selected entries (Ctrl+B)"/>
+                                <Button Content="Clear selection" Style="{DynamicResource FlatButton}"
+                                        FontSize="11" Padding="6,2"
+                                        Command="{Binding ClearSelectionCommand}"
+                                        ToolTip="Clear row selection"/>
+                            </StackPanel>
+                            <TextBlock Text="{Binding SelectedEntryCount, StringFormat='{}{0} selected'}"
+                                       VerticalAlignment="Center" FontSize="11"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"/>
+                        </DockPanel>
+                    </Border>
+
+                <ListView x:Name="LogListView"
+                          Grid.Row="1" Grid.Column="0"
+                          VirtualizingStackPanel.IsVirtualizing="True"
+                          VirtualizingStackPanel.VirtualizationMode="Recycling"
+                          ScrollViewer.CanContentScroll="True"
+                          ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                          ScrollViewer.VerticalScrollBarVisibility="Hidden"
+                          SelectionMode="Extended"
+                          ItemsSource="{Binding FilteredEntries}"
+                          SelectedItem="{Binding SelectedEntry}"
+                          SelectionChanged="LogListView_SelectionChanged"
+                          MouseDoubleClick="LogListView_MouseDoubleClick"
+                          PreviewMouseRightButtonDown="LogListView_PreviewMouseRightButtonDown"
+                          ContextMenuOpening="LogListMenu_Opening">
+
+                    <ListView.ContextMenu>
+                        <ContextMenu DataContext="{Binding PlacementTarget.DataContext,
+                                                           RelativeSource={RelativeSource Self}}">
+                            <MenuItem Header="Copy message"
+                                      Command="{Binding CopyMessageCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Copy raw line"
+                                      Command="{Binding CopyRawLineCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Copy as JSON"
+                                      Command="{Binding CopyAsJsonCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <Separator/>
+                            <MenuItem Header="Toggle bookmark"
+                                      Command="{Binding ToggleBookmarkCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Focus this source"
+                                      Command="{Binding FocusSourceForEntryCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Hide this source"
+                                      Command="{Binding HideSourceForEntryCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Filter by this category"
+                                      Command="{Binding FilterByCategoryCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Exclude this category"
+                                      Command="{Binding ExcludeCategoryCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <MenuItem Header="Focus ±30 s around this entry"
+                                      Command="{Binding FocusTimeAroundEntryCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                            <Separator/>
+                            <MenuItem Header="Show details"
+                                      Command="{Binding ShowDetailsCommand}"
+                                      CommandParameter="{Binding SelectedEntry}"/>
+                        </ContextMenu>
+                    </ListView.ContextMenu>
+
+                    <ListView.ItemContainerStyle>
+                        <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+                            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                            <Style.Triggers>
+                                <DataTrigger Value="True">
+                                    <DataTrigger.Binding>
+                                        <MultiBinding Converter="{StaticResource FocusDimmed}">
+                                            <Binding Path="SourceFile"/>
+                                            <Binding Path="DataContext.FocusedSourcePath"
+                                                     RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                        </MultiBinding>
+                                    </DataTrigger.Binding>
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsTimelineBlockStart}" Value="True">
+                                    <Setter Property="BorderThickness" Value="0,2,0,0"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentBlueBrush}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </ListView.ItemContainerStyle>
+
+                    <ListView.View>
+                        <GridView>
+                            <!-- Source colour marker. The bar makes the file a row came from
+                                 readable at a glance while scanning interleaved logs — the
+                                 colour is otherwise only visible in the file list. -->
+                            <!-- Source colour marker. Width has to clear the ~7px the row
+                                 presenter pads every cell with — at the original 10px the bar
+                                 had no visible pixels left and the column rendered blank. -->
+                            <GridViewColumn Width="16">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Rectangle Width="4" MinHeight="15" RadiusX="2" RadiusY="2"
+                                                   HorizontalAlignment="Left" VerticalAlignment="Stretch"
+                                                   Fill="{Binding SourceColorHex, Converter={StaticResource HexToBrush}}"
+                                                   ToolTip="{Binding SourceFileName}"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Timestamp" Width="160">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Timestamp, StringFormat='yyyy-MM-dd HH:mm:ss.fff'}"
+                                                   VerticalAlignment="Top"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Level" Width="70">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border CornerRadius="3" Padding="4,1" VerticalAlignment="Top">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Setter Property="Background"
+                                                            Value="{Binding Level, Converter={StaticResource LevelToBadge}}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Value="True">
+                                                            <DataTrigger.Binding>
+                                                                <MultiBinding Converter="{StaticResource FocusDimmed}">
+                                                                    <Binding Path="SourceFile"/>
+                                                                    <Binding Path="DataContext.FocusedSourcePath"
+                                                                             RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                                </MultiBinding>
+                                                            </DataTrigger.Binding>
+                                                            <Setter Property="Background" Value="Transparent"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Level}"
+                                                       FontWeight="SemiBold" FontSize="11">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground"
+                                                                Value="{Binding Level, Converter={StaticResource LevelToColor}}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Value="True">
+                                                                <DataTrigger.Binding>
+                                                                    <MultiBinding Converter="{StaticResource FocusDimmed}">
+                                                                        <Binding Path="SourceFile"/>
+                                                                        <Binding Path="DataContext.FocusedSourcePath"
+                                                                                 RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                                    </MultiBinding>
+                                                                </DataTrigger.Binding>
+                                                                <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Category" Width="120">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Category}" VerticalAlignment="Top"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Message" Width="600">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- Background/Foreground/Bold are evaluated live against the active
+                                             HighlightRules via HighlightResultConverter; the converter itself
+                                             (not FallbackValue — MultiBinding.FallbackValue cannot be a
+                                             DynamicResource) resolves the non-matching-row default. -->
+                                        <Border Padding="3,0" CornerRadius="3">
+                                            <Border.Background>
+                                                <MultiBinding Converter="{StaticResource HighlightEval}"
+                                                              ConverterParameter="Background">
+                                                    <Binding/>
+                                                    <Binding Path="DataContext.HighlightService"
+                                                             RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                </MultiBinding>
+                                            </Border.Background>
+                                            <TextBlock Text="{Binding Message}" TextTrimming="CharacterEllipsis"
+                                                       VerticalAlignment="Top" ToolTip="{Binding Message}">
+                                                <TextBlock.Foreground>
+                                                    <MultiBinding Converter="{StaticResource HighlightEval}"
+                                                                  ConverterParameter="Foreground">
+                                                        <Binding/>
+                                                        <Binding Path="DataContext.HighlightService"
+                                                                 RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                        <Binding Path="DataContext.FocusedSourcePath"
+                                                                 RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                    </MultiBinding>
+                                                </TextBlock.Foreground>
+                                                <TextBlock.FontWeight>
+                                                    <MultiBinding Converter="{StaticResource HighlightEval}"
+                                                                  ConverterParameter="Bold">
+                                                        <Binding/>
+                                                        <Binding Path="DataContext.HighlightService"
+                                                                 RelativeSource="{RelativeSource AncestorType=ListView}"/>
+                                                    </MultiBinding>
+                                                </TextBlock.FontWeight>
+                                            </TextBlock>
+                                        </Border>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                            <GridViewColumn Header="Source" Width="150">
+                                <GridViewColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding SourceFileName}" VerticalAlignment="Top"/>
+                                    </DataTemplate>
+                                </GridViewColumn.CellTemplate>
+                            </GridViewColumn>
+                        </GridView>
+                    </ListView.View>
+                </ListView>
+
+                <!-- Scrollbar column: density minimap beside the bar, not on top of it,
+                     so the thumb stays readable as position-and-size indicator. -->
+                <Grid Grid.Row="1" Grid.Column="1">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="14"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Inset by arrow height (14px) so the ticks line up with the track -->
+                    <controls:ScrollbarDensityStrip x:Name="ScrollbarOverlay"
+                                                    Grid.Column="0"
+                                                    Margin="0,14,0,14"
+                                                    DensityError="{Binding DensityError}"
+                                                    DensityWarning="{Binding DensityWarning}"
+                                                    ViewportSize="{Binding ViewportSize, ElementName=CustomScrollBar}"
+                                                    Maximum="{Binding Maximum, ElementName=CustomScrollBar}"
+                                                    ToolTip="Map of the whole filtered log: left lane = warnings, right lane = errors. Brighter means more of them at that position."/>
+
+                    <ScrollBar x:Name="CustomScrollBar"
+                               Grid.Column="1"
+                               Orientation="Vertical"
+                               Style="{DynamicResource SlimScrollBar}"/>
+                </Grid>
+                </Grid>
+
+                <!-- Teilt nur noch Grid und Detail, nicht mehr das ganze Fenster. -->
+                <GridSplitter x:Name="DetailSplitter" Grid.Row="1" Grid.ColumnSpan="2" Height="4"
+                              HorizontalAlignment="Stretch" VerticalAlignment="Center"
+                              ResizeBehavior="PreviousAndNext" ResizeDirection="Rows"
+                              Background="{DynamicResource BorderDefaultBrush}"
+                              Style="{x:Null}"
+                              DragCompleted="DetailSplitter_DragCompleted"/>
+
+                <ContentControl x:Name="DetailHost" Grid.Row="2" Grid.ColumnSpan="2">
+                    <controls:DetailPanel BorderBrush="{DynamicResource BorderDefaultBrush}"
+                                          BorderThickness="0,1,0,0"/>
+                </ContentControl>
+
+                <Button x:Name="DetailTab" Grid.Row="3" Grid.ColumnSpan="2" Visibility="Collapsed"
+                        HorizontalAlignment="Left" Margin="4,0,0,2"
+                        Style="{DynamicResource FlatButton}" FontSize="11" Padding="6,2"
+                        ToolTip="Panel ausfahren" Click="DetailTab_Click">
+                    <TextBlock Text="{Binding PanelLayout.Detail.Title}"/>
+                </Button>
+
+                <!--
+                  Eine eigene Ebene fuer Detail statt der Fenster-Ebene: das Panel soll nur ueber
+                  der Spalte der Log-Liste liegen, und eine gemeinsame Ebene muesste dafuer deren
+                  Koordinaten ausrechnen. Sie ist das letzte Kind ihres Grids und liegt damit ohne
+                  ZIndex-Kunststuecke obenauf. Der Reiter in Zeile 3 bleibt frei — sonst kaeme man
+                  nicht mehr an ihn heran.
+                -->
+                <Grid x:Name="DetailFlyoutLayer" Grid.Row="0" Grid.RowSpan="3" Grid.ColumnSpan="2"
+                      Background="Transparent" Visibility="Collapsed"
+                      PreviewMouseDown="FlyoutLayer_PreviewMouseDown">
+                    <ContentControl x:Name="DetailFlyoutHost" VerticalAlignment="Bottom"/>
+                </Grid>
+            </Grid>
+
+            <!-- Vertical splitter between list and right panel -->
+            <GridSplitter x:Name="AnalysisSplitter" Grid.Column="4" Width="4" HorizontalAlignment="Center" VerticalAlignment="Stretch"
+                          ResizeBehavior="PreviousAndNext" DragCompleted="AnalysisSplitter_DragCompleted"/>
+
+            <!-- Right panel: tab bar + Statistics / Highlight Rules / Analysis -->
+            <ContentControl x:Name="AnalysisHost" Grid.Column="5">
+                <!-- Background, obwohl angedockt nichts hindurchscheinen kann: ausgefahren liegt
+                     das Panel ueber der Log-Liste, und ohne eigene Fuellung liest man beides
+                     uebereinander. BgBase ist die Farbe, die angedockt ohnehin vom Fenster
+                     durchkam — das Aussehen im Ruhezustand bleibt damit unveraendert. -->
+                <Border BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="1,0,0,0"
+                        Background="{DynamicResource BgBaseBrush}">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Background="{DynamicResource BgSubtleBrush}"
+                                BorderBrush="{DynamicResource BorderDefaultBrush}" BorderThickness="0,0,0,1"
+                                Padding="4,4,4,0">
+                            <DockPanel LastChildFill="False">
+                                <controls:PanelChrome DockPanel.Dock="Right"
+                                                      DataContext="{Binding PanelLayout.Analysis}"/>
+                                <RadioButton GroupName="RPane" Content="📊 Statistics" FontSize="12" Padding="6,5"
+                                             ToolTip="Statistics" IsChecked="{Binding ShowStatisticsPanel}"/>
+                                <RadioButton GroupName="RPane" Content="🎨 Rules" FontSize="12" Padding="6,5"
+                                             ToolTip="Highlight Rules" IsChecked="{Binding ShowHighlightPanel}"/>
+                                <RadioButton GroupName="RPane" Content="🔬 Analysis" FontSize="12" Padding="6,5"
+                                             ToolTip="Analysis" IsChecked="{Binding ShowAnalysisPanel}"/>
+                            </DockPanel>
+                        </Border>
+
+                        <Grid Grid.Row="1">
+                            <controls:StatisticsPanel DataContext="{Binding Statistics}"
+                                                      Visibility="{Binding DataContext.ShowStatisticsPanel, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}"/>
+                            <controls:HighlightRulesPanel DataContext="{Binding}"
+                                                          Visibility="{Binding ShowHighlightPanel, Converter={StaticResource BoolToVis}}"/>
+                            <controls:AnalysisPanel DataContext="{Binding}"
+                                                    Visibility="{Binding ShowAnalysisPanel, Converter={StaticResource BoolToVis}}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </ContentControl>
+
+            <Button x:Name="AnalysisTab" Grid.Column="6" Visibility="Collapsed"
+                    VerticalAlignment="Top" Margin="0,4,0,0"
+                    Style="{DynamicResource FlatButton}" FontSize="11" Padding="4,6"
+                    ToolTip="Panel ausfahren" Click="AnalysisTab_Click">
+                <Button.LayoutTransform><RotateTransform Angle="-90"/></Button.LayoutTransform>
+                <TextBlock Text="{Binding PanelLayout.Analysis.Title}"/>
+            </Button>
+
+            <!-- Start screen: it sits over the workspace, not over the toolbar, so the
+                 menu and the window-level drop target stay available. -->
+            <Border Grid.Column="0" Grid.ColumnSpan="7"
+                    Background="{DynamicResource BgBaseBrush}"
+                    Visibility="{Binding IsEmptyWorkspace, Converter={StaticResource BoolToVis}}">
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
+                            MaxWidth="560" Margin="24">
+                    <TextBlock Text="Drop log files anywhere"
+                               FontSize="{DynamicResource FontSizeTitle}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               HorizontalAlignment="Center"/>
+                    <TextBlock Text="Open one or more logs to merge them onto a shared timeline. The format is detected per file."
+                               Margin="0,8,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                               Foreground="{DynamicResource TextSecondaryBrush}"/>
+                    <Border HorizontalAlignment="Center" Margin="0,12,0,0" Padding="10,5"
+                            Background="{DynamicResource BgSubtleBrush}" CornerRadius="10">
+                        <TextBlock Text="Built for huge logs: memory-mapped I/O, 40-byte records — 30M entries in ~1.2 GB RAM"
+                                   FontSize="{DynamicResource FontSizeSmall}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource AccentBlueBrush}"
+                                   TextWrapping="Wrap" TextAlignment="Center"/>
+                    </Border>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+                        <Button Content="Open files…" Style="{DynamicResource AccentButton}"
+                                Command="{Binding LoadFilesCommand}"
+                                Padding="14,6" Margin="0,0,8,0"/>
+                        <Button Content="+ Add files…" Style="{DynamicResource FlatButton}"
+                                Command="{Binding AddFilesCommand}"
+                                Padding="14,6"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"
+                                Margin="0,14,0,0"
+                                Visibility="{Binding RecentFiles.Count, Converter={StaticResource IntToVis}}">
+                        <TextBlock Text="Recent:" VerticalAlignment="Center" Margin="0,0,8,0"
+                                   FontSize="{DynamicResource FontSizeSmall}"
+                                   Foreground="{DynamicResource TextMutedBrush}"/>
+                        <ItemsControl ItemsSource="{Binding RecentFiles}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding DisplayName}"
+                                            ToolTip="{Binding FilePath}"
+                                            Style="{DynamicResource FlatButton}"
+                                            FontSize="11" Padding="7,3" Margin="0,0,4,0"
+                                            Command="{Binding DataContext.OpenRecentFileCommand,
+                                                              RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Button Content="Try the sample logs →" Style="{DynamicResource FlatButton}"
+                            Click="EmptyStateSamples_Click" Margin="0,12,0,0"
+                            HorizontalAlignment="Center"/>
+                    <TextBlock Text="CMTrace · Logcat · JSON Lines · Windows Event Log · CSV · PerfMon"
+                               Margin="0,16,0,0" TextWrapping="Wrap" TextAlignment="Center"
+                               FontSize="{DynamicResource FontSizeSmall}"
+                               Foreground="{DynamicResource TextMutedBrush}"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 4: Splitter between main content and timeline       -->
+        <!-- A plain GridSplitter here resizes its own immediate     -->
+        <!-- neighbour rows by index — row 3 (main) and row 5        -->
+        <!-- (Metric legend), not row 6 (Timeline), because the      -->
+        <!-- legend has its own row between them. Dragging would     -->
+        <!-- then grow an empty strip instead of the chart. A Thumb  -->
+        <!-- driven by code-behind targets the Timeline row          -->
+        <!-- directly, regardless of what sits between them.         -->
+        <!-- See TimelineHeightThumb_DragDelta.                      -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <Thumb x:Name="TimelineHeightThumb" Grid.Row="4" Height="4"
+               HorizontalAlignment="Stretch" VerticalAlignment="Center"
+               Cursor="SizeNS" Background="{DynamicResource BorderDefaultBrush}"
+               DragDelta="TimelineHeightThumb_DragDelta"
+               DragCompleted="TimelineHeightThumb_DragCompleted">
+            <Thumb.Template>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="{TemplateBinding Background}"/>
+                </ControlTemplate>
+            </Thumb.Template>
+        </Thumb>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 5: Metric legend                                    -->
+        <!-- Its own Auto-height row rather than sharing the fixed   -->
+        <!-- Timeline row: forty chips must grow the window's one    -->
+        <!-- flexible row (3, the main content), not eat into the    -->
+        <!-- Timeline's already-tight budget.                        -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+
+        <!-- Legend above the plot: one chip per curve, colour matching the line. Collapsed while
+             no performance log is open, so the ordinary log view is unchanged. The hint gets
+             its own column rather than sharing this cell with the chips — a WrapPanel filling
+             the cell's full width is exactly what happens once the hint has something to say
+             (more selected than the ceiling), so an overlapping hint used to sit on top of the
+             rightmost chips instead of beside them. -->
+        <Grid Grid.Row="5" Margin="8,4,8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+
+            <ItemsControl Grid.Column="0" ItemsSource="{Binding MetricSeriesList}">
+                <ItemsControl.Style>
+                    <Style TargetType="ItemsControl">
+                        <Setter Property="Visibility" Value="Visible"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding MetricSeriesList.Count}" Value="0">
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ItemsControl.Style>
+                <!--
+                  ItemsPanel ordnet bei Gruppierung die Items INNERHALB einer Gruppe an, nicht
+                  die Gruppen — die uebernimmt GroupStyle.Panel weiter unten. Andersherum stehen
+                  die Quellen nebeneinander und ihre Chips untereinander, und die Leiste braucht
+                  mehr Platz statt weniger.
+                -->
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.GroupStyle>
+                    <GroupStyle>
+                        <GroupStyle.ContainerStyle>
+                            <Style TargetType="GroupItem">
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="GroupItem">
+                                            <StackPanel Margin="0,2,0,0">
+                                                <TextBlock Text="{Binding Name}" FontSize="11"
+                                                           Margin="0,0,0,2"
+                                                           Foreground="{DynamicResource TextMutedBrush}"/>
+                                                <ItemsPresenter/>
+                                            </StackPanel>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </GroupStyle.ContainerStyle>
+                        <!-- Die Gruppen untereinander, eine Quelle je Block. -->
+                        <GroupStyle.Panel>
+                            <ItemsPanelTemplate><StackPanel/></ItemsPanelTemplate>
+                        </GroupStyle.Panel>
+                    </GroupStyle>
+                </ItemsControl.GroupStyle>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <ToggleButton IsChecked="{Binding IsSelected}" Margin="0,0,4,4"
+                                      Padding="6,2" FontSize="11"
+                                      ToolTip="{Binding TooltipText}"
+                                      Style="{DynamicResource LiveToggleButton}">
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" VerticalAlignment="Center" Margin="0,0,4,0"
+                                         Fill="{Binding ColorHex, Converter={StaticResource HexToBrush}}"/>
+                                <TextBlock Text="{Binding ChipLabel}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding CurrentValueText}" VerticalAlignment="Center"
+                                           Margin="6,0,0,0" Opacity="0.75"/>
+                            </StackPanel>
+                        </ToggleButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right"
+                       Margin="8,3,4,0" FontSize="11"
+                       Foreground="{DynamicResource WarningYellowBrush}"
+                       Text="{Binding MetricLimitHint}"
+                       Visibility="{Binding MetricLimitHint, Converter={StaticResource StringToVis}}"/>
+        </Grid>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 6: Timeline Panel, Row 7: sein Kantenreiter         -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <ContentControl x:Name="TimelineHost" Grid.Row="6">
+            <controls:TimelineControl BorderBrush="{DynamicResource BorderDefaultBrush}"
+                                      BorderThickness="0,1,0,0"/>
+        </ContentControl>
+
+        <Button x:Name="TimelineTab" Grid.Row="7" Visibility="Collapsed"
+                HorizontalAlignment="Left" Margin="4,2,0,2"
+                Style="{DynamicResource FlatButton}" FontSize="11" Padding="6,2"
+                ToolTip="Panel ausfahren" Click="TimelineTab_Click">
+            <TextBlock Text="{Binding PanelLayout.Timeline.Title}"/>
+        </Button>
+
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <!-- Row 8: Status Bar                                       -->
+        <!-- ═══════════════════════════════════════════════════════ -->
+        <Border Grid.Row="8" Background="{DynamicResource StatusBarBrush}" Padding="8,3">
+            <DockPanel>
+                <!-- Persistent counts on the right: they are the "shown of total" answer
+                     that a transient status string kept overwriting. -->
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Sources.Count, StringFormat='{}{0} sources'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock Text=" · " Foreground="{DynamicResource TextMutedBrush}" FontSize="11"/>
+                    <TextBlock Text="{Binding TotalEntryCount, StringFormat='{}{0:N0} entries'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock Text=" · " Foreground="{DynamicResource TextMutedBrush}" FontSize="11"/>
+                    <TextBlock Text="{Binding FilteredEntryCount, StringFormat='{}{0:N0} shown'}"
+                               Foreground="{DynamicResource TextSecondaryBrush}" FontSize="11"/>
+                    <TextBlock Text=" · " Foreground="{DynamicResource TextMutedBrush}" FontSize="11"
+                               Visibility="{Binding HasSelectedEntries, Converter={StaticResource BoolToVis}}"/>
+                    <TextBlock Text="{Binding SelectedEntryCount, StringFormat='{}{0} selected'}"
+                               Foreground="{DynamicResource TextPrimaryBrush}" FontSize="11"
+                               Visibility="{Binding HasSelectedEntries, Converter={StaticResource BoolToVis}}"/>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <ProgressBar Width="150" Height="12" Minimum="0" Maximum="1"
+                                 Value="{Binding LoadProgressValue}"
+                                 IsIndeterminate="{Binding IsProgressIndeterminate}"
+                                 Visibility="{Binding IsLoading, Converter={StaticResource BoolToVis}}"
+                                 Margin="0,0,8,0"/>
+                    <TextBlock x:Name="StatusLabel"
+                               Text="{Binding StatusText}" Foreground="{DynamicResource TextSecondaryBrush}"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!--
+          Die Ebene fuer Sources, Analysis und Timeline. Als letztes Kind von RootGrid liegt sie
+          obenauf, ohne dass es einen ZIndex braucht. Sie spannt Zeile 3 bis 7 — den ganzen
+          Inhaltsbereich einschliesslich der Reiterzeile, aber ohne die Statuszeile, die auch
+          waehrend eines Ausfahrens lesbar bleiben soll. Collapsed statt IsHitTestVisible=False:
+          eine unsichtbare Ebene faengt garantiert keine Klicks ab.
+        -->
+        <Grid x:Name="WindowFlyoutLayer" Grid.Row="3" Grid.RowSpan="5"
+              Background="Transparent" Visibility="Collapsed"
+              PreviewMouseDown="FlyoutLayer_PreviewMouseDown">
+            <ContentControl x:Name="WindowFlyoutHost"/>
+        </Grid>
+
+        <!-- Transient messages above the status bar. Errors persist until dismissed;
+             successes auto-dismiss after five seconds. -->
+        <ItemsControl Grid.Row="3" Grid.RowSpan="5" Panel.ZIndex="20"
+                      HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                      Margin="0,0,24,34" MaxWidth="460"
+                      ItemsSource="{Binding Notifications}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Margin="0,4,0,0" Padding="12,8" CornerRadius="6"
+                            BorderThickness="1">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Setter Property="Background"
+                                        Value="{DynamicResource BgElevatedBrush}"/>
+                                <Setter Property="BorderBrush"
+                                        Value="{DynamicResource BorderDefaultBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsError}" Value="True">
+                                        <Setter Property="Background"
+                                                Value="{DynamicResource LogRowErrorBrush}"/>
+                                        <Setter Property="BorderBrush"
+                                                Value="{DynamicResource ErrorRedBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="✕"
+                                    Style="{DynamicResource IconButton}"
+                                    AutomationProperties.Name="Dismiss notification"
+                                    FontSize="11" Padding="2,0" Margin="10,0,0,0"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding DataContext.DismissNotificationCommand,
+                                                       RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding}"
+                                    ToolTip="Dismiss"/>
+                            <TextBlock Text="{Binding Message}" TextWrapping="Wrap"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"/>
+                        </DockPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+    </Grid>
+</Window>

@@ -1,0 +1,6 @@
+# Diese Fixtures sind byte-exakte Ausschnitte echter Logs. Git darf ihre Zeilenenden nicht
+# uebersetzen: der Referenzdump ist CRLF, und eine Umwandlung auf LF beim Auschecken wuerde
+# jeden Record um ein Byte verschieben — der eingefrorene Baseline-Vergleich in
+# AnalysisEquivalenceTests haenge dann davon ab, auf welchem Betriebssystem er laeuft.
+*.log           -text
+*.approved.txt  -text

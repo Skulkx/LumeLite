@@ -1,0 +1,15 @@
+<Project>
+  <PropertyGroup>
+    <!-- Dependencies are pinned through packages.lock.json; CI restores in locked mode. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>high</NuGetAuditLevel>
+    <!-- Release artifacts are framework-dependent win-x64 packages; keep RIDs in the lock files. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Version>1.0.0</Version>
+    <Product>LumeLite</Product>
+    <AssemblyTitle>LumeLite</AssemblyTitle>
+    <Description>LumeLite – Dein Spotlight auf Fehler.</Description>
+  </PropertyGroup>
+</Project>
