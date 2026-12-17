@@ -18,6 +18,10 @@ updates:
       - /Plugins/LumeLite.Plugins.PerfCounterRecorder
       - /Tests
       - /Tests.Tui
+    ignore:
+      # System.Management.Automation 7.7.x targets net11.0 only; stay on the latest net10-compatible release.
+      - dependency-name: "System.Management.Automation"
+        versions: [">=7.7.0"]
     schedule:
       interval: weekly
     groups:

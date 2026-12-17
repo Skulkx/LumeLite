@@ -43,6 +43,8 @@ jobs:
       - name: Restore locked dependencies
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           dotnet restore LumeLite.slnx --locked-mode
           dotnet restore Tests/LumeLite.Tests.csproj --locked-mode
           dotnet restore Tests.Tui/LumeLite.TuiTests.csproj --locked-mode
@@ -50,6 +52,8 @@ jobs:
       - name: Build with warnings as errors
         shell: pwsh
         run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
           dotnet build LumeLite.slnx -c Release --no-restore -warnaserror
           dotnet build Tests/LumeLite.Tests.csproj -c Release --no-restore -warnaserror
           dotnet build Tests.Tui/LumeLite.TuiTests.csproj -c Release --no-restore -warnaserror
