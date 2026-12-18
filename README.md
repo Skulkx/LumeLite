@@ -19,8 +19,10 @@ The project is still at the beginning. But that will change.
 
 ![WPF workspace with sample logs in the dark theme](docs/assets/screenshots/wpf-workspace-dark.png)
 
-More screenshots (including the light theme) are in
-[`docs/README.md`](docs/README.md).
+**User guide:** [LumeLite wiki](https://github.com/Skulkx/LumeLite/wiki) – quick start,
+step-by-step installation for WPF, TUI and PowerShell, feature guides with screenshots,
+plugin installation, troubleshooting and developer quickstarts. More screenshots,
+including the light theme, are in the [workspace tour](https://github.com/Skulkx/LumeLite/wiki/Workspace-Tour).
 
 ## Features
 
@@ -145,14 +147,22 @@ git config core.hooksPath .githooks
 
 ## Documentation
 
+The **[LumeLite wiki](https://github.com/Skulkx/LumeLite/wiki)** is the public user
+documentation: introduction and quick start, installation of WPF, TUI and PowerShell,
+feature guides, plugin installation, formats, shortcuts, troubleshooting and developer
+quickstarts for parser and recording plugins. Its source lives in the separate wiki repository
+at `https://github.com/Skulkx/LumeLite.wiki.git`.
+
+Technical reference for contributors stays in this repository:
+
 - [`docs/PARSERS.md`](docs/PARSERS.md) – parser plugins, formats, detection, large
   files, analyzers and maintenance
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) – data path, memory model and
   components
 - [`docs/OPERATIONS.md`](docs/OPERATIONS.md) – building, testing, starting, plugins,
   sessions and troubleshooting
-- [`docs/README.md`](docs/README.md) – docs index and GitHub wiki workflow
-- [`TUI/README.md`](TUI/README.md) – operating the terminal interface
+- [`docs/README.md`](docs/README.md) – documentation index and wiki source pointer
+- [`SECURITY.md`](SECURITY.md) – security posture and trust boundaries
 
 ## Architecture
 
@@ -161,10 +171,11 @@ git config core.hooksPath .githooks
 - `Plugins/Parser*` contain the parsers as separate plugin assemblies;
   `build/ParserPlugins.targets` integrates them into WPF and TUI builds.
 - `WPF/` is the primary desktop interface.
-- `TUI/` is the Terminal.Gui interface; further notes are in
-  [`TUI/README.md`](TUI/README.md).
+- `TUI/` is the Terminal.Gui interface; developer notes and the link to the wiki
+  user guide are in [`TUI/README.md`](TUI/README.md).
 - `Plugins/` contains optional plugin assemblies (parsers and PerfCounterRecorder).
-- `PowerShell/` contains the PowerShell 7.6 binary module (`LumeLite.PowerShell.psd1`); see
+- `PowerShell/` contains the PowerShell 7.6 binary module (`LumeLite.PowerShell.psd1`);
+  developer notes and the links to the wiki guides are in
   [`PowerShell/README.md`](PowerShell/README.md).
 
 The data path is designed for large files: files are mapped, indexed in blocks

@@ -11,12 +11,14 @@
 
 ## Starting
 
-- **WPF:** Start `LumeLite.WPF.exe` and drag files into it or open them via
+- **WPF:** Start `LumeLite.exe` and drag files into it or open them via
   "Open files…". File paths can also be passed as command-line
-  arguments.
+  arguments. User guide: [Install WPF](https://github.com/Skulkx/LumeLite/wiki/Install-WPF).
 - **TUI:** `dotnet run --project TUI -- <file>...` or the release artifact
   `LumeLite-<version>-tui-win-x64.zip`. The TUI has its own
-  key help (`F1`/`?`) and its own README under [`TUI/README.md`](../TUI/README.md).
+  key help (`F1`/`?`); the user manual is the wiki page
+  [TUI Guide](https://github.com/Skulkx/LumeLite/wiki/TUI-Guide). Developer notes
+  are in [`TUI/README.md`](../TUI/README.md).
 - **PowerShell:** Requires PowerShell 7.6+ (module targets .NET 10). Unpack the release artifact
   `LumeLite-<version>-powershell-win-x64.zip` (it includes the module and all parser plugins) and
   import its manifest, or use the local build output during development. Load files before
@@ -25,8 +27,10 @@
   `Open-LogFile .\app.log`, then
   `Get-LogEntries -Level Error -Pattern timeout | Export-Log -Path .\out.csv -Format Csv`.
   The module uses the same Core composition and parser plugin loader as WPF/TUI, so all
-  15 parsers and all analyzer factories are available; see
-  [`PowerShell/README.md`](../PowerShell/README.md) for the cmdlet reference.
+  15 parsers and all analyzer factories are available. The user manual is the wiki page
+  [PowerShell Guide](https://github.com/Skulkx/LumeLite/wiki/PowerShell-Guide) with the
+  [cmdlet reference](https://github.com/Skulkx/LumeLite/wiki/PowerShell-Cmdlet-Reference);
+  developer notes are in [`PowerShell/README.md`](../PowerShell/README.md).
   `Open-LogFile` loads into the session store and outputs `LogSource` summaries; entries are
   streamed lazily by `Get-LogEntries` / `Search-Log`. `Close-LogFile` releases sources.
 
@@ -83,7 +87,7 @@ generated files are gitignored; real device dumps such as
 
 | Symptom | Cause / Solution |
 |---|---|
-| "… is not supported" when opening | File is larger than 32 GB; the 35-bit record offset limit does not allow a larger individual file. |
+| File rejected as too large when opening | The message says the file is over 32 GB and individual files above 32 GB are not supported; the 35-bit record offset limit does not allow a larger single file. |
 | Unknown text format | `ParserUniversalText` is missing in the `plugins` folder or the format is not claimed by any loaded parser. |
 | `relog.exe` not found / conversion failed | Check Windows system tools/`relog.exe` in the system directory; `.blg` hints are displayed as source. |
 | Plugin is not loaded | Check folder structure `plugins/<Name>/<Name>.dll`; faulty plugins generate a status message and the rest continues to start. |
