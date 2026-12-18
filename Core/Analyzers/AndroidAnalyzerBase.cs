@@ -100,7 +100,7 @@ public abstract class AndroidAnalyzerBase : IRecordAnalyzer
     {
         AnalyzerName    = Name,
         Title           = $"{title} ({counter.Count}x)",
-        Description     = $"{description} Erstmals {counter.FirstOccurrenceText}.",
+        Description     = $"{description} First seen {counter.FirstOccurrenceText}.",
         SuggestedFix    = fix,
         Severity        = severity,
         RelatedEntryIds = counter.Ids.ToList(),

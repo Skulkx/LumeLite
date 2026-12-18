@@ -679,7 +679,7 @@ public class TimelineChart : Control
         string label = $"{segment.StartTime:dd.MM. HH:mm:ss} · {count:N0}";
         if (errors   > 0) label += $" · {errors:N0} err";
         if (warnings > 0) label += $" · {warnings:N0} warn";
-        if (segment.OutsideCount > 0) label += $" · {segment.OutsideCount:N0} außerhalb";
+        if (segment.OutsideCount > 0) label += $" · {segment.OutsideCount:N0} outside";
 
         var text = Text(label, 11, Brush("TextPrimaryBrush", Colors.White));
 

@@ -17,16 +17,16 @@ namespace LumeLite.Core.Analyzers;
 /// </summary>
 public sealed class AndroidStabilityAnalyzer : AndroidAnalyzerBase
 {
-    public override string Name => "Android-Stabilitaet";
+    public override string Name => "Android Stability";
 
-    private readonly SignalCounter _anr       = new("ANR (App reagiert nicht)", "ANR in ");
-    private readonly SignalCounter _javaCrash = new("Java-Absturz", "FATAL EXCEPTION");
-    private readonly SignalCounter _signal    = new("Nativer Absturz", "SIGSEGV", "SIGABRT", "SIGBUS");
-    private readonly SignalCounter _tombstone = new("Tombstone geschrieben");
-    private readonly SignalCounter _watchdog  = new("Watchdog schlaegt zu",
+    private readonly SignalCounter _anr       = new("ANR (App Not Responding)", "ANR in ");
+    private readonly SignalCounter _javaCrash = new("Java Crash", "FATAL EXCEPTION");
+    private readonly SignalCounter _signal    = new("Native Crash", "SIGSEGV", "SIGABRT", "SIGBUS");
+    private readonly SignalCounter _tombstone = new("Tombstone Written");
+    private readonly SignalCounter _watchdog  = new("Watchdog Triggered",
                                                     "WATCHDOG KILLING", "Blocked in handler on");
-    private readonly SignalCounter _died      = new("Prozesse beendet", "has died");
-    private readonly SignalCounter _lmk       = new("Speicherkiller aktiv", "Killing '");
+    private readonly SignalCounter _died      = new("Processes Terminated", "has died");
+    private readonly SignalCounter _lmk       = new("Low-Memory Killer Active", "Killing '");
 
     private static readonly AsciiPattern SignalWord = new(Encoding.UTF8.GetBytes("signal "));
     private static readonly AsciiPattern PidMarker  = new(Encoding.UTF8.GetBytes("(pid "));
@@ -64,48 +64,48 @@ public sealed class AndroidStabilityAnalyzer : AndroidAnalyzerBase
     public override IEnumerable<AnalysisResult> Finish()
     {
         if (_anr.Any)
-            yield return Finding("ANR (App reagiert nicht)",
-                "Eine App hat den Hauptthread zu lange blockiert und wurde vom System gemeldet.",
-                "Den zugehoerigen Stacktrace und die CPU-Auslastung in den Folgezeilen lesen; " +
-                "lange Arbeiten gehoeren aus dem Hauptthread heraus.",
+            yield return Finding("ANR (App Not Responding)",
+                "An app blocked the main thread for too long and was reported by the system.",
+                "Read the associated stack trace and CPU usage in the following lines; " +
+                "move long-running work off the main thread.",
                 LogLevel.Critical, _anr);
 
         if (_javaCrash.Any)
-            yield return Finding("Java-Absturz",
-                "Eine nicht behandelte Ausnahme hat einen Prozess beendet.",
-                "Den Stacktrace in den Folgezeilen auswerten.",
+            yield return Finding("Java Crash",
+                "An unhandled exception ended a process.",
+                "Review the stack trace in the following lines.",
                 LogLevel.Critical, _javaCrash);
 
         if (_signal.Any)
-            yield return Finding("Nativer Absturz",
-                "Ein Prozess ist durch ein Signal gestorben (Speicherzugriffsfehler oder Abbruch).",
-                "Tombstone aus /data/tombstones auswerten; auf Bibliotheksversionen achten.",
+            yield return Finding("Native Crash",
+                "A process died from a signal (memory access fault or abort).",
+                "Inspect the tombstone in /data/tombstones; check library versions.",
                 LogLevel.Critical, _signal);
 
         if (_tombstone.Any)
-            yield return Finding("Tombstone geschrieben",
-                "Das System hat einen Absturzbericht abgelegt.",
-                "Datei aus /data/tombstones ziehen und symbolisieren.",
+            yield return Finding("Tombstone Written",
+                "The system saved a crash report.",
+                "Pull the file from /data/tombstones and symbolicate it.",
                 LogLevel.Critical, _tombstone);
 
         if (_watchdog.Any)
-            yield return Finding("Watchdog schlaegt zu",
-                "Der system_server-Watchdog hat einen blockierten Handler gemeldet oder einen " +
-                "Prozess beendet — ein ernster Haenger im Systemdienst.",
-                "Die Handler-Namen in der Meldung zeigen, welcher Dienst haengt.",
+            yield return Finding("Watchdog Triggered",
+                "The system_server watchdog reported a blocked handler or killed a process — " +
+                "a serious hang in a system service.",
+                "The handler names in the message show which service is hanging.",
                 LogLevel.Critical, _watchdog);
 
         if (_lmk.Any)
-            yield return Finding("Speicherkiller aktiv",
-                "Der Low-Memory-Killer hat Prozesse beendet, um Speicher freizugeben.",
-                "Speicherdruck pruefen; betroffene Apps starten danach neu.",
+            yield return Finding("Low-Memory Killer Active",
+                "The low-memory killer terminated processes to free memory.",
+                "Check memory pressure; affected apps restart afterwards.",
                 LogLevel.Warning, _lmk);
 
         if (_died.Any)
-            yield return Finding("Prozesse beendet",
-                "Hintergrundprozesse wurden vom System weggeraeumt. Auf Android ist das der " +
-                "Normalfall und fuer sich kein Fehler.",
-                "Nur nachgehen, wenn eine App betroffen ist, die im Vordergrund bleiben sollte.",
+            yield return Finding("Processes Terminated",
+                "Background processes were cleaned up by the system. On Android this is " +
+                "normal and not an error by itself.",
+                "Only investigate if the affected app was supposed to stay in the foreground.",
                 LogLevel.Info, _died);
     }
 }

@@ -13,19 +13,19 @@ namespace LumeLite.Core.Analyzers;
 /// </summary>
 public sealed class AndroidPerformanceAnalyzer : AndroidAnalyzerBase
 {
-    public override string Name => "Android-Performance";
+    public override string Name => "Android Performance";
 
     private static readonly AsciiPattern SkippedMarker = new(Encoding.UTF8.GetBytes("Skipped "));
     private static readonly AsciiPattern FramesMarker  = new(Encoding.UTF8.GetBytes(" frames"));
     private static readonly AsciiPattern TimingMarker  = new(Encoding.UTF8.GetBytes(": +"));
 
-    private readonly SignalCounter _jank      = new("Ruckler beim Zeichnen", "Skipped ");
-    private readonly SignalCounter _slow      = new("Blockierende Aufrufe",
+    private readonly SignalCounter _jank      = new("Rendering Jank", "Skipped ");
+    private readonly SignalCounter _slow      = new("Blocking Calls",
                                                     "Slow operation", "Slow dispatch", "Slow delivery");
-    private readonly SignalCounter _strict    = new("StrictMode-Verstoesse", "StrictMode policy violation");
-    private readonly SignalCounter _gc        = new("GC-Druck", "GC freed");
-    private readonly SignalCounter _trim      = new("Speicherwarnungen", "onTrimMemory");
-    private readonly SignalCounter _coldStart = new("Kaltstarts", "Displayed ");
+    private readonly SignalCounter _strict    = new("StrictMode Violations", "StrictMode policy violation");
+    private readonly SignalCounter _gc        = new("GC Pressure", "GC freed");
+    private readonly SignalCounter _trim      = new("Memory Warnings", "onTrimMemory");
+    private readonly SignalCounter _coldStart = new("Cold Starts", "Displayed ");
 
     private int _worstJank;
 
@@ -82,40 +82,40 @@ public sealed class AndroidPerformanceAnalyzer : AndroidAnalyzerBase
     public override IEnumerable<AnalysisResult> Finish()
     {
         if (_jank.Any)
-            yield return Finding("Ruckler beim Zeichnen",
-                $"Schlimmster Aussetzer {_worstJank} Frames, rund " +
-                $"{_worstJank * 1000 / AssumedFramesPerSecond} ms ohne neues Bild.",
-                "Arbeit aus dem Hauptthread nehmen; Layout- und Bitmap-Kosten pruefen.",
+            yield return Finding("Rendering Jank",
+                $"Worst stutter: {_worstJank} frames, about " +
+                $"{_worstJank * 1000 / AssumedFramesPerSecond} ms without a new frame.",
+                "Move work off the main thread; check layout and bitmap costs.",
                 LogLevel.Warning, _jank);
 
         if (_slow.Any)
-            yield return Finding("Blockierende Aufrufe",
-                "Das System hat Aufrufe gemeldet, die deutlich zu lange gedauert haben.",
-                "Die genannten Operationen in den Zeilen selbst zeigen, welcher Dienst wartet.",
+            yield return Finding("Blocking Calls",
+                "The system reported calls that took far too long.",
+                "The operation names in the linked lines show which service is waiting.",
                 LogLevel.Warning, _slow);
 
         if (_strict.Any)
-            yield return Finding("StrictMode-Verstoesse",
-                "Zugriffe auf Datentraeger oder Netz im Hauptthread.",
-                "Diese Zugriffe in einen Hintergrundthread verlagern.",
+            yield return Finding("StrictMode Violations",
+                "Disk or network access on the main thread.",
+                "Move these accesses to a background thread.",
                 LogLevel.Info, _strict);
 
         if (_gc.Any)
-            yield return Finding("GC-Druck",
-                "Haeufige Garbage Collections deuten auf hohe Allokationsraten.",
-                "Allokationen in Schleifen und beim Zeichnen vermeiden.",
+            yield return Finding("GC Pressure",
+                "Frequent garbage collections indicate high allocation rates.",
+                "Avoid allocations in loops and while drawing.",
                 LogLevel.Info, _gc);
 
         if (_trim.Any)
-            yield return Finding("Speicherwarnungen",
-                "Das System hat Apps aufgefordert, Speicher freizugeben.",
-                "Caches auf onTrimMemory reagieren lassen.",
+            yield return Finding("Memory Warnings",
+                "The system asked apps to release memory.",
+                "Make caches respond to onTrimMemory.",
                 LogLevel.Info, _trim);
 
         if (_coldStart.Any)
-            yield return Finding("Kaltstarts",
-                "Startzeiten, die das System selbst gemessen hat.",
-                "Die Zeiten stehen in den verlinkten Zeilen; Ausreisser lohnen einen Blick.",
+            yield return Finding("Cold Starts",
+                "Launch times measured by the system itself.",
+                "The times are in the linked lines; outliers are worth a look.",
                 LogLevel.Info, _coldStart);
     }
 }

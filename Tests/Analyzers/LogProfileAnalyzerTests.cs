@@ -12,7 +12,7 @@ public class LogProfileAnalyzerTests
             $"01-01 10:00:{i:D2}.000  100  100 I {(i < 20 ? "Loud" : "Quiet")}: m{i}\n"));
 
         var results = AnalyzerHarness.RunLogcat(new LogProfileAnalyzer(), log);
-        var tags = Assert.Single(results, r => r.Title.StartsWith("Haeufigste Tags"));
+        var tags = Assert.Single(results, r => r.Title.StartsWith("Top Tags"));
 
         Assert.Contains("Loud", tags.Description);
         Assert.Contains("20", tags.Description);
@@ -30,7 +30,7 @@ public class LogProfileAnalyzerTests
                 + "2026-01-01 11:00:00 INFO nach langer Pause\n";
 
         var results = AnalyzerHarness.Run(new LogProfileAnalyzer(), log);
-        Assert.Contains(results, r => r.Title.StartsWith("Zeitluecke"));
+        Assert.Contains(results, r => r.Title.StartsWith("Log Time Gap"));
     }
 
     [Fact]
@@ -42,7 +42,7 @@ public class LogProfileAnalyzerTests
             "--------- beginning of main\n" +
             "01-01 10:00:01.000  100  100 I Tag: b\n");
 
-        var r = Assert.Single(results, x => x.Title.StartsWith("Puffer-Neustarts"));
+        var r = Assert.Single(results, x => x.Title.StartsWith("Buffer Restarts"));
         Assert.Contains("2x", r.Title);
     }
 
@@ -58,7 +58,7 @@ public class LogProfileAnalyzerTests
             "01-07 09:00:00.000  100  100 I Tag: frueh\n" +
             "03-05 10:00:01.000  100  100 I Tag: spaeter\n");
 
-        var r = Assert.Single(results, x => x.Title.StartsWith("Uhr springt rueckwaerts"));
+        var r = Assert.Single(results, x => x.Title.StartsWith("Clock Jumps Backwards"));
         Assert.Contains("(1x)", r.Title);
     }
 
@@ -80,7 +80,7 @@ public class LogProfileAnalyzerTests
                        $"03-01 09:00:{i:D2}.000  100  100 I Tag: block-a {i}\n"));
 
         var r = Assert.Single(AnalyzerHarness.RunLogcat(new LogProfileAnalyzer(), body),
-                              x => x.Title.StartsWith("Uhr springt rueckwaerts"));
+                              x => x.Title.StartsWith("Clock Jumps Backwards"));
         Assert.Contains("(1x)", r.Title);
     }
 
@@ -92,7 +92,7 @@ public class LogProfileAnalyzerTests
             "01-01 10:00:01.000  100  100 I Tag: b\n" +
             "01-01 10:00:02.000  100  100 I Tag: c\n");
 
-        Assert.DoesNotContain(results, r => r.Title.StartsWith("Uhr springt rueckwaerts"));
+        Assert.DoesNotContain(results, r => r.Title.StartsWith("Clock Jumps Backwards"));
     }
 
     /// <summary>
@@ -110,7 +110,7 @@ public class LogProfileAnalyzerTests
             "01-01 10:00:01.100  100  100 I Tag: puffer-a\n" +
             "01-01 10:00:01.050  100  100 I Tag: puffer-b\n");
 
-        Assert.DoesNotContain(results, r => r.Title.StartsWith("Uhr springt rueckwaerts"));
+        Assert.DoesNotContain(results, r => r.Title.StartsWith("Clock Jumps Backwards"));
     }
 
     [Fact]
@@ -120,7 +120,7 @@ public class LogProfileAnalyzerTests
             $"01-01 10:{(i < 20 ? 0 : 30):D2}:{i % 20:D2}.000  100  100 I Tag: m{i}\n"));
 
         var results = AnalyzerHarness.RunLogcat(new LogProfileAnalyzer(), log);
-        Assert.Contains(results, r => r.Title.StartsWith("Zeitluecke"));
+        Assert.Contains(results, r => r.Title.StartsWith("Log Time Gap"));
     }
 
     [Fact]
@@ -130,7 +130,7 @@ public class LogProfileAnalyzerTests
             $"01-01 10:00:{i:D2}.000  100  100 I Tag: m{i}\n"));
 
         var results = AnalyzerHarness.RunLogcat(new LogProfileAnalyzer(), log);
-        Assert.DoesNotContain(results, r => r.Title.StartsWith("Zeitluecke"));
+        Assert.DoesNotContain(results, r => r.Title.StartsWith("Log Time Gap"));
     }
 
     [Fact]
@@ -140,7 +140,7 @@ public class LogProfileAnalyzerTests
             $"01-01 10:00:{i:D2}.000  {(i < 15 ? 111 : 222)}  100 I Tag: m{i}\n"));
 
         var r = Assert.Single(AnalyzerHarness.RunLogcat(new LogProfileAnalyzer(), log),
-                              x => x.Title.StartsWith("Haeufigste PIDs"));
+                              x => x.Title.StartsWith("Top PIDs"));
         Assert.Contains("111", r.Description);
     }
 

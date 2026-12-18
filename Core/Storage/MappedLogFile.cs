@@ -42,8 +42,8 @@ public sealed unsafe class MappedLogFile : IDisposable
         var info = new FileInfo(path);
         if (info.Length > MaxFileBytes)
             throw new NotSupportedException(
-                $"'{info.Name}' ist {info.Length / (1024.0 * 1024 * 1024):F1} GB groß. " +
-                "Einzeldateien über 32 GB werden nicht unterstützt.");
+                $"'{info.Name}' is {info.Length / (1024.0 * 1024 * 1024):F1} GB. " +
+                "Individual files over 32 GB are not supported.");
 
         var (encoding, bomLength, needsTranscode) = DetectEncoding(path);
 
@@ -164,8 +164,8 @@ public sealed unsafe class MappedLogFile : IDisposable
     {
         if (length > MaxFileBytes)
             throw new NotSupportedException(
-                $"'{Path.GetFileName(path)}' ist {length / (1024.0 * 1024 * 1024):F1} GB groß. " +
-                "Einzeldateien über 32 GB werden nicht unterstützt.");
+                $"'{Path.GetFileName(path)}' is {length / (1024.0 * 1024 * 1024):F1} GB. " +
+                "Individual files over 32 GB are not supported.");
         return length;
     }
 

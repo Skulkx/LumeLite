@@ -411,7 +411,7 @@
             <Button x:Name="SourcesTab" Grid.Column="0" Visibility="Collapsed"
                     VerticalAlignment="Top" Margin="0,4,0,0"
                     Style="{DynamicResource FlatButton}" FontSize="11" Padding="4,6"
-                    ToolTip="Panel ausfahren" Click="SourcesTab_Click">
+                    ToolTip="Open panel" Click="SourcesTab_Click">
                 <Button.LayoutTransform><RotateTransform Angle="-90"/></Button.LayoutTransform>
                 <TextBlock Text="{Binding PanelLayout.Sources.Title}"/>
             </Button>
@@ -751,7 +751,7 @@
                 <Button x:Name="DetailTab" Grid.Row="3" Grid.ColumnSpan="2" Visibility="Collapsed"
                         HorizontalAlignment="Left" Margin="4,0,0,2"
                         Style="{DynamicResource FlatButton}" FontSize="11" Padding="6,2"
-                        ToolTip="Panel ausfahren" Click="DetailTab_Click">
+                        ToolTip="Open panel" Click="DetailTab_Click">
                     <TextBlock Text="{Binding PanelLayout.Detail.Title}"/>
                 </Button>
 
@@ -817,7 +817,7 @@
             <Button x:Name="AnalysisTab" Grid.Column="6" Visibility="Collapsed"
                     VerticalAlignment="Top" Margin="0,4,0,0"
                     Style="{DynamicResource FlatButton}" FontSize="11" Padding="4,6"
-                    ToolTip="Panel ausfahren" Click="AnalysisTab_Click">
+                    ToolTip="Open panel" Click="AnalysisTab_Click">
                 <Button.LayoutTransform><RotateTransform Angle="-90"/></Button.LayoutTransform>
                 <TextBlock Text="{Binding PanelLayout.Analysis.Title}"/>
             </Button>
@@ -1011,7 +1011,7 @@
         <Button x:Name="TimelineTab" Grid.Row="7" Visibility="Collapsed"
                 HorizontalAlignment="Left" Margin="4,2,0,2"
                 Style="{DynamicResource FlatButton}" FontSize="11" Padding="6,2"
-                ToolTip="Panel ausfahren" Click="TimelineTab_Click">
+                ToolTip="Open panel" Click="TimelineTab_Click">
             <TextBlock Text="{Binding PanelLayout.Timeline.Title}"/>
         </Button>
 

@@ -344,7 +344,7 @@ public class PanelPinChromeConverter : IValueConverter
         return (parameter as string) switch
         {
             "Opacity" => autoHidden ? 0.55 : 1.0,
-            "ToolTip" => autoHidden ? "Panel anheften" : "Panel lösen — klappt an den Rand ein",
+            "ToolTip" => autoHidden ? "Pin panel" : "Unpin panel — collapses to the edge",
             _ => DependencyProperty.UnsetValue,
         };
     }

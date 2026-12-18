@@ -43,7 +43,7 @@ public class MetricChipLabelTests
 
     [Fact]
     public void CounterWithoutAnyComponentStandsAlone()
-        => Assert.Equal("Akkustand", MetricChipLabel.For("Akkustand", ""));
+        => Assert.Equal("Battery Level", MetricChipLabel.For("Battery Level", ""));
 
     [Fact]
     public void EmptyCounterYieldsEmptyLabel()

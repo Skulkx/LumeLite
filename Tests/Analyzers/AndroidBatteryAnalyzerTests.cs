@@ -31,23 +31,23 @@ public class AndroidBatteryAnalyzerTests
         var source = Assert.Single(curves);
 
         Assert.Equal(4, source.Series.Count);
-        Assert.Equal(74f,   Series(curves, "Akkustand").ValueAt(0));
-        Assert.Equal(3913f, Series(curves, "Spannung").ValueAt(0));
-        Assert.Equal(-853f, Series(curves, "Strom").ValueAt(0));
+        Assert.Equal(74f,   Series(curves, "Battery Level").ValueAt(0));
+        Assert.Equal(3913f, Series(curves, "Voltage").ValueAt(0));
+        Assert.Equal(-853f, Series(curves, "Current").ValueAt(0));
     }
 
     [Fact]
     public void TemperatureIsScaledFromTenthsOfADegree()
-        => Assert.Equal(26.5f, Series(Run(BatteryLine).Curves, "Temperatur").ValueAt(0));
+        => Assert.Equal(26.5f, Series(Run(BatteryLine).Curves, "Temperature").ValueAt(0));
 
     [Fact]
     public void SeriesCarryTheirOwnUnits()
     {
         var curves = Run(BatteryLine).Curves;
-        Assert.Equal(MetricUnit.Percent,     Series(curves, "Akkustand").Unit);
-        Assert.Equal(MetricUnit.Celsius,     Series(curves, "Temperatur").Unit);
-        Assert.Equal(MetricUnit.Millivolt,   Series(curves, "Spannung").Unit);
-        Assert.Equal(MetricUnit.Milliampere, Series(curves, "Strom").Unit);
+        Assert.Equal(MetricUnit.Percent,     Series(curves, "Battery Level").Unit);
+        Assert.Equal(MetricUnit.Celsius,     Series(curves, "Temperature").Unit);
+        Assert.Equal(MetricUnit.Millivolt,   Series(curves, "Voltage").Unit);
+        Assert.Equal(MetricUnit.Milliampere, Series(curves, "Current").Unit);
     }
 
     /// <summary>
@@ -61,12 +61,12 @@ public class AndroidBatteryAnalyzerTests
             "01-01 10:00:00.000 1341 1660 D BatteryService: Sending ACTION_BATTERY_CHANGED: " +
             "level:50, charger_voltage:9000, voltage:4100, temperature:300, current_now:100\n";
 
-        Assert.Equal(4100f, Series(Run(line).Curves, "Spannung").ValueAt(0));
+        Assert.Equal(4100f, Series(Run(line).Curves, "Voltage").ValueAt(0));
     }
 
     [Fact]
     public void NegativeCurrentIsKept()
-        => Assert.True(Series(Run(BatteryLine).Curves, "Strom").ValueAt(0) < 0);
+        => Assert.True(Series(Run(BatteryLine).Curves, "Current").ValueAt(0) < 0);
 
     [Fact]
     public void EverySampleArrivesInTheSeries()
@@ -75,7 +75,7 @@ public class AndroidBatteryAnalyzerTests
             $"01-01 10:00:{i:D2}.000 1341 1660 D BatteryService: Sending ACTION_BATTERY_CHANGED: " +
             $"level:{70 + i}, temperature:265, voltage:3900, current_now:-100\n"));
 
-        Assert.Equal(5, Series(Run(body).Curves, "Akkustand").Count);
+        Assert.Equal(5, Series(Run(body).Curves, "Battery Level").Count);
     }
 
     [Fact]
@@ -84,7 +84,7 @@ public class AndroidBatteryAnalyzerTests
         var r = Run("01-01 10:00:00.000 1341 1341 D BatteryService: !@[BatteryInfo] " +
                     "readFromFile /efs/FactoryApp/asoc: 92\n").Results;
 
-        var f = Assert.Single(r, x => x.Title.StartsWith("Akkuverschleiss"));
+        var f = Assert.Single(r, x => x.Title.StartsWith("Battery Wear"));
         Assert.Contains("92", f.Description);
     }
 
@@ -92,18 +92,18 @@ public class AndroidBatteryAnalyzerTests
     public void ReportsUnhealthyBatteryState()
     {
         var line = BatteryLine.Replace("health:2", "health:3");
-        Assert.Contains(Run(line).Results, x => x.Title.StartsWith("Akkuzustand"));
+        Assert.Contains(Run(line).Results, x => x.Title.StartsWith("Battery Health Reported"));
     }
 
     [Fact]
     public void HealthyBatteryStateIsNotAFinding()
-        => Assert.DoesNotContain(Run(BatteryLine).Results, x => x.Title.StartsWith("Akkuzustand"));
+        => Assert.DoesNotContain(Run(BatteryLine).Results, x => x.Title.StartsWith("Battery Health Reported"));
 
     [Fact]
     public void ReportsHighTemperature()
     {
         var line = BatteryLine.Replace("temperature:265", "temperature:470");
-        Assert.Contains(Run(line).Results, x => x.Title.StartsWith("Akku wird heiss"));
+        Assert.Contains(Run(line).Results, x => x.Title.StartsWith("Battery Is Hot"));
     }
 
     [Fact]

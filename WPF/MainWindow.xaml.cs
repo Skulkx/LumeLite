@@ -234,7 +234,7 @@ public partial class MainWindow : Window
         PanelId.Timeline => (TimelineHost, WindowFlyoutLayer, WindowFlyoutHost),
         // Ein künftiges fünftes PanelId landete hier sonst stillschweigend beim Timeline-Host,
         // statt dass fehlende Slot-Zuordnung auffällt.
-        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "Kein Slot für dieses Panel."),
+        _ => throw new ArgumentOutOfRangeException(nameof(id), id, "No slot for this panel."),
     };
 
     /// <summary>

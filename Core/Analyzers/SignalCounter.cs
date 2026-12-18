@@ -60,7 +60,7 @@ public sealed class SignalCounter
         if (_ids.Count < MaxRelatedIds) _ids.Add(id);
     }
 
-    /// <summary>„ab 19:48:31" oder „ab Zeile 4711" — für den Beschreibungstext.</summary>
+    /// <summary>"at 19:48:31" or "at line 4711" for the description text.</summary>
     public string FirstOccurrenceText =>
-        FirstTimestamp?.ToString("HH:mm:ss") is { } t ? $"ab {t}" : $"ab Zeile {FirstLineNumber}";
+        FirstTimestamp?.ToString("HH:mm:ss") is { } t ? $"at {t}" : $"at line {FirstLineNumber}";
 }

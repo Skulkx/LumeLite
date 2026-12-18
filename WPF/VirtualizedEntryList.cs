@@ -101,7 +101,7 @@ public sealed class VirtualizedEntryList : IList<LogEntry>, IList, INotifyCollec
             _cachedIndex[slot] = index;
             return entry;
         }
-        set => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
+        set => throw new NotSupportedException("VirtualizedEntryList is read-only.");
     }
 
     /// <summary>Order-index behind a row, for callers that need to reach the record itself.</summary>
@@ -162,19 +162,19 @@ public sealed class VirtualizedEntryList : IList<LogEntry>, IList, INotifyCollec
     public bool IsSynchronized => false;
     public object SyncRoot => this;
 
-    public void Add(LogEntry item)          => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
-    public void Insert(int index, LogEntry item) => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
-    public bool Remove(LogEntry item)       => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
-    public void RemoveAt(int index)         => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
+    public void Add(LogEntry item)          => throw new NotSupportedException("VirtualizedEntryList is read-only.");
+    public void Insert(int index, LogEntry item) => throw new NotSupportedException("VirtualizedEntryList is read-only.");
+    public bool Remove(LogEntry item)       => throw new NotSupportedException("VirtualizedEntryList is read-only.");
+    public void RemoveAt(int index)         => throw new NotSupportedException("VirtualizedEntryList is read-only.");
 
-    int  IList.Add(object? value)           => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
-    void IList.Insert(int index, object? value) => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
-    void IList.Remove(object? value)        => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
+    int  IList.Add(object? value)           => throw new NotSupportedException("VirtualizedEntryList is read-only.");
+    void IList.Insert(int index, object? value) => throw new NotSupportedException("VirtualizedEntryList is read-only.");
+    void IList.Remove(object? value)        => throw new NotSupportedException("VirtualizedEntryList is read-only.");
 
     object? IList.this[int index]
     {
         get => this[index];
-        set => throw new NotSupportedException("VirtualizedEntryList ist schreibgeschützt.");
+        set => throw new NotSupportedException("VirtualizedEntryList is read-only.");
     }
 
     bool IList.Contains(object? value) => value is LogEntry e && Contains(e);

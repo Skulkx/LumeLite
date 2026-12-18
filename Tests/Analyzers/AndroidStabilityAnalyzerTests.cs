@@ -31,14 +31,14 @@ public class AndroidStabilityAnalyzerTests
     public void DetectsJavaCrash()
     {
         var r = Run("01-01 10:00:00.000 5000 5000 E AndroidRuntime: FATAL EXCEPTION: main\n");
-        Assert.Contains(r, x => x.Title.StartsWith("Java-Absturz"));
+        Assert.Contains(r, x => x.Title.StartsWith("Java Crash"));
     }
 
     [Fact]
     public void DetectsNativeCrash()
     {
         var r = Run("01-01 10:00:00.000  900  900 F DEBUG: signal 11 (SIGSEGV), code 1, fault addr 0x0\n");
-        Assert.Contains(r, x => x.Title.StartsWith("Nativer Absturz"));
+        Assert.Contains(r, x => x.Title.StartsWith("Native Crash"));
     }
 
     [Fact]
@@ -90,14 +90,14 @@ public class AndroidStabilityAnalyzerTests
     {
         var r = Run("01-01 10:00:00.000 1341 1663 D SystemServerTiming: ssm.onUnlockedUser-0_" +
                     "com.android.server.os.NativeTombstoneManagerService\n");
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Tombstone") || x.Title.StartsWith("Nativer"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Tombstone") || x.Title.StartsWith("Native"));
     }
 
     [Fact]
     public void DetectsProcessDeath()
     {
         var r = Run("01-01 10:00:00.000 1341 1908 I ActivityManager: Process com.x (pid 2572) has died: psvc\n");
-        var f = Assert.Single(r, x => x.Title.StartsWith("Prozesse beendet"));
+        var f = Assert.Single(r, x => x.Title.StartsWith("Processes Terminated"));
         Assert.Equal(LogLevel.Info, f.Severity);
     }
 
@@ -105,7 +105,7 @@ public class AndroidStabilityAnalyzerTests
     public void DetectsMemoryKill()
     {
         var r = Run("01-01 10:00:00.000  627  627 I lmkd: Killing 'com.example' (12345), uid 10100\n");
-        Assert.Contains(r, x => x.Title.StartsWith("Speicherkiller"));
+        Assert.Contains(r, x => x.Title.StartsWith("Low-Memory Killer"));
     }
 
     /// <summary>
@@ -117,7 +117,7 @@ public class AndroidStabilityAnalyzerTests
     {
         var r = Run("01-01 10:00:00.000  627  627 I lmkd: 0(delay), 50(swap), 34(freelimit) " +
                     "memory pressure events were fired\n");
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Speicherkiller"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Low-Memory Killer"));
     }
 
     /// <summary>
@@ -128,7 +128,7 @@ public class AndroidStabilityAnalyzerTests
     public void ProcessReaperIsNotAMemoryKill()
     {
         var r = Run("01-01 10:00:00.000 16104 23331 W TimedProcessReaper: Scheduling killing of proc 123\n");
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Speicherkiller"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Low-Memory Killer"));
     }
 
     [Fact]

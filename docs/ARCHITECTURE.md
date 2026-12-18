@@ -34,7 +34,7 @@ memory footprint.
 |---|---|
 | `Core/Storage` | Memory-mapped file, block indexing, 40-byte records, global store, filter engine, time grid |
 | `Core/Services` | File/source management, search, highlights, sessions, export, statistics, filter and parser registry |
-| `Core/Analyzers` | Format-neutral analyzers (`Known Error Patterns`, `Repeated Message Detection`, `Log-Profil`) and Android packages (`Stabilitaet`, `Performance`, `Security und Funk`, `Ressourcen`, `Akku`) |
+| `Core/Analyzers` | Format-neutral analyzers (`Known Error Patterns`, `Repeated Message Detection`, `Log Profile`) and Android packages (`Stability`, `Performance`, `Security and Radio`, `Resources`, `Battery`) |
 | `Core/Metrics` | PDH-CSV and BLG metric sources, downsampling, series, storage and playback |
 | `Core/Plugins` | Plugin contract (`ILogViewerPlugin`, `IPluginHost`, toolbar items) and collectible `AssemblyLoadContext` loaders |
 | `Plugins/Parser*` | Eight parser plugin assemblies with the 15 log parsers; automatically deployed to `plugins/<Name>/` |

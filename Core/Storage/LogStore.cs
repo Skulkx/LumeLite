@@ -166,7 +166,7 @@ public sealed class LogStore : IDisposable
     public LogEntry Materialize(long rowRef)
     {
         var slice = _slices[RowRef.Slice(rowRef)]
-                    ?? throw new InvalidOperationException("Slice wurde bereits geschlossen.");
+                    ?? throw new InvalidOperationException("Slice has already been closed.");
         return slice.Materialize(RowRef.Row(rowRef));
     }
 

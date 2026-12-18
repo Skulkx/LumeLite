@@ -24,7 +24,7 @@ namespace LumeLite.Core.Analyzers;
 /// </summary>
 public sealed class AndroidBatteryAnalyzer : AndroidAnalyzerBase, IMetricProducer
 {
-    public override string Name => "Android-Akku";
+    public override string Name => "Android Battery";
 
     /// <summary>Ab hier gilt der Akku als deutlich gealtert (Spec 6.5).</summary>
     private const int WearWarningPercent = 80;
@@ -143,13 +143,13 @@ public sealed class AndroidBatteryAnalyzer : AndroidAnalyzerBase, IMetricProduce
             results.Add(new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = "Akkuverschleiss",
-                Description  = $"Verbliebene Kapazitaet {_lowestAsoc} % der Auslegung — " +
-                               $"rund {100 - _lowestAsoc} % Verlust.",
+                Title        = "Battery Wear",
+                Description  = $"Remaining capacity {_lowestAsoc} % of design capacity — " +
+                               $"about {100 - _lowestAsoc} % loss.",
                 SuggestedFix = _lowestAsoc < WearWarningPercent
-                    ? "Bei diesem Wert ist ein spuerbar kuerzeres Durchhaltevermoegen normal; " +
-                      "ein Tausch lohnt die Ueberlegung."
-                    : "Unauffaellig fuer ein genutztes Geraet.",
+                    ? "At this value, a noticeably shorter runtime is normal; " +
+                      "a replacement is worth considering."
+                    : "Normal for a used device.",
                 Severity     = _lowestAsoc < WearWarningPercent ? LogLevel.Warning : LogLevel.Info,
             });
 
@@ -159,10 +159,10 @@ public sealed class AndroidBatteryAnalyzer : AndroidAnalyzerBase, IMetricProduce
             results.Add(new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = "Akkuzustand gemeldet",
-                Description  = $"Das System meldet den Zustand \"{HealthName(health)}\" ({count}x).",
-                SuggestedFix = "Zustand ausserhalb von GOOD gehoert geprueft — Temperatur, " +
-                               "Ladegeraet und Kabel sind die haeufigsten Ursachen.",
+                Title        = "Battery Health Reported",
+                Description  = $"The system reports health state \"{HealthName(health)}\" ({count}x).",
+                SuggestedFix = "Check a health state other than GOOD — temperature, " +
+                               "charger, and cable are the most common causes.",
                 Severity     = health == HealthDead ? LogLevel.Critical : LogLevel.Warning,
             });
         }
@@ -171,10 +171,10 @@ public sealed class AndroidBatteryAnalyzer : AndroidAnalyzerBase, IMetricProduce
             results.Add(new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = "Akku wird heiss",
-                Description  = $"Spitzentemperatur {_worstTempTenths / 10.0:N1} °C.",
-                SuggestedFix = "Dauerlast und Ladevorgaenge bei hoher Umgebungstemperatur meiden; " +
-                               "Hitze ist der groesste Treiber der Alterung.",
+                Title        = "Battery Is Hot",
+                Description  = $"Peak temperature {_worstTempTenths / 10.0:N1} °C.",
+                SuggestedFix = "Avoid sustained load and charging at high ambient temperatures; " +
+                               "heat is the biggest driver of battery aging.",
                 Severity     = LogLevel.Warning,
             });
 
@@ -205,10 +205,10 @@ public sealed class AndroidBatteryAnalyzer : AndroidAnalyzerBase, IMetricProduce
         if (_samples.Count == 0 || _filePath is null) return;
 
         int n = _samples.Count;
-        var level   = new MetricSeries("Akkustand",  string.Empty, MetricUnit.Percent,     n);
-        var temp    = new MetricSeries("Temperatur", string.Empty, MetricUnit.Celsius,     n);
-        var voltage = new MetricSeries("Spannung",   string.Empty, MetricUnit.Millivolt,   n);
-        var current = new MetricSeries("Strom",      string.Empty, MetricUnit.Milliampere, n);
+        var level   = new MetricSeries("Battery Level", string.Empty, MetricUnit.Percent,     n);
+        var temp    = new MetricSeries("Temperature",   string.Empty, MetricUnit.Celsius,     n);
+        var voltage = new MetricSeries("Voltage",       string.Empty, MetricUnit.Millivolt,   n);
+        var current = new MetricSeries("Current",       string.Empty, MetricUnit.Milliampere, n);
 
         foreach (var s in _samples)
         {
@@ -220,7 +220,7 @@ public sealed class AndroidBatteryAnalyzer : AndroidAnalyzerBase, IMetricProduce
 
         // Auf den Pfad der Logdatei geschluesselt: MetricStore.Remove(filePath) raeumt die
         // Kurven damit ab, sobald die Logquelle geschlossen wird.
-        var source = new MetricSource(_filePath, $"{_fileName} — Akku", "#FF81C784");
+        var source = new MetricSource(_filePath, $"{_fileName} — Battery", "#FF81C784");
         source.Add(level);
         source.Add(temp);
         source.Add(voltage);

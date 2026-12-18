@@ -16,7 +16,7 @@ public class AndroidSecurityAnalyzerTests
             "01-01 10:00:00.000 1341 1341 W ActivityManager: Permission Denial: opening provider\n" +
             "01-01 10:00:01.000 1341 1341 W ActivityManager: Permission Denial: broadcast asks for X\n");
 
-        var f = Assert.Single(r, x => x.Title.StartsWith("Verweigerte Berechtigung"));
+        var f = Assert.Single(r, x => x.Title.StartsWith("Permission Denials"));
         Assert.Contains("2x", f.Title);
         Assert.Equal(LogLevel.Warning, f.Severity);
     }
@@ -45,7 +45,7 @@ public class AndroidSecurityAnalyzerTests
             "01-01 10:00:01.000  100  100 I SemWifiP2p: peer found\n" +
             "01-01 10:00:02.000  100  100 I wpa_supplicant: CTRL-EVENT-CONNECTED\n");
 
-        Assert.Contains("3x", Assert.Single(r, x => x.Title.StartsWith("WLAN")).Title);
+        Assert.Contains("3x", Assert.Single(r, x => x.Title.StartsWith("Wi-Fi")).Title);
     }
 
     /// <summary>

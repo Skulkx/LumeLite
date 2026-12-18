@@ -33,14 +33,14 @@ public sealed class LogProfileAnalyzer : IRecordAnalyzer
     private static readonly AsciiPattern BufferMarker =
         new(Encoding.UTF8.GetBytes("--------- beginning of "));
 
-    public string Name => "Log-Profil";
+    public string Name => "Log Profile";
 
     private int _total;
 
     private readonly Dictionary<int, int[]> _tagCounts = new();
     private readonly Dictionary<int, int[]> _pidCounts = new();
 
-    private readonly SignalCounter _bufferRestarts = new("Puffer-Neustarts");
+    private readonly SignalCounter _bufferRestarts = new("Buffer Restarts");
 
     // Rueckwaertsspruenge werden NICHT im Scan gezaehlt, sondern in Finish() ueber die Records
     // in Dateireihenfolge. Grund siehe CountBackwardsJumps.
@@ -138,7 +138,7 @@ public sealed class LogProfileAnalyzer : IRecordAnalyzer
             yield return new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = "Haeufigste Tags",
+                Title        = "Top Tags",
                 Description  = string.Join(" · ", tags),
                 Severity     = LogLevel.Info,
             };
@@ -147,7 +147,7 @@ public sealed class LogProfileAnalyzer : IRecordAnalyzer
             yield return new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = "Haeufigste PIDs",
+                Title        = "Top PIDs",
                 Description  = string.Join(" · ", pids),
                 Severity     = LogLevel.Info,
             };
@@ -156,11 +156,11 @@ public sealed class LogProfileAnalyzer : IRecordAnalyzer
             yield return new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = $"Puffer-Neustarts ({_bufferRestarts.Count}x)",
-                Description  = "Der Dump haengt mehrere Ringpuffer hintereinander; jeder bringt " +
-                               $"seine eigene Zeitachse mit. Erstmals {_bufferRestarts.FirstOccurrenceText}.",
-                SuggestedFix = "Zeitlich benachbarte Zeilen aus verschiedenen Puffern gehoeren " +
-                               "nicht zwingend zum selben Vorgang.",
+                Title        = $"Buffer Restarts ({_bufferRestarts.Count}x)",
+                Description  = "The dump contains several ring buffers back to back; each has " +
+                               $"its own timeline. First seen {_bufferRestarts.FirstOccurrenceText}.",
+                SuggestedFix = "Lines from different buffers that are next to each other in time " +
+                               "do not necessarily belong to the same event.",
                 Severity     = LogLevel.Info,
                 RelatedEntryIds = _bufferRestarts.Ids.ToList(),
             };
@@ -169,12 +169,12 @@ public sealed class LogProfileAnalyzer : IRecordAnalyzer
             yield return new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = $"Uhr springt rueckwaerts ({_backwardsJumps}x)",
-                Description  = "Spaetere Zeilen der Datei tragen fruehere Zeitstempel — typisch, " +
-                               "wenn die Geraeteuhr beim Start noch nicht gestellt war oder mehrere " +
-                               "Puffer aneinanderhaengen. Die Anzeige ist nach Zeit sortiert, die " +
-                               $"Datei nicht. Erstmals in Zeile {_firstBackwardsLine}.",
-                SuggestedFix = "Vor dieser Stelle liegende Zeitstempel mit Vorsicht lesen.",
+                Title        = $"Clock Jumps Backwards ({_backwardsJumps}x)",
+                Description  = "Later lines in the file carry earlier timestamps — typical when " +
+                               "the device clock was not set yet at boot or several buffers are " +
+                               "stitched together. The view is sorted by time, the file is not. " +
+                               $"First at line {_firstBackwardsLine}.",
+                SuggestedFix = "Treat timestamps before this point with caution.",
                 Severity     = LogLevel.Warning,
             };
 
@@ -183,11 +183,11 @@ public sealed class LogProfileAnalyzer : IRecordAnalyzer
             yield return new AnalysisResult
             {
                 AnalyzerName = Name,
-                Title        = "Zeitluecke im Log",
-                Description  = $"Groesste Pause {TimeSpan.FromTicks(_largestGap).TotalSeconds:N1} s " +
-                               $"ab {gapAt:HH:mm:ss}, bei einem typischen Abstand von " +
+                Title        = "Log Time Gap",
+                Description  = $"Largest pause {TimeSpan.FromTicks(_largestGap).TotalSeconds:N1} s " +
+                               $"from {gapAt:HH:mm:ss}, with a typical interval of " +
                                $"{TimeSpan.FromTicks(median).TotalMilliseconds:N0} ms.",
-                SuggestedFix = "Pruefen, ob das Geraet geschlafen hat oder die Aufzeichnung unterbrochen war.",
+                SuggestedFix = "Check whether the device went to sleep or recording was interrupted.",
                 Severity     = LogLevel.Info,
             };
     }

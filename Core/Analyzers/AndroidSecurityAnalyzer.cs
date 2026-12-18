@@ -13,12 +13,12 @@ namespace LumeLite.Core.Analyzers;
 /// </summary>
 public sealed class AndroidSecurityAnalyzer : AndroidAnalyzerBase
 {
-    public override string Name => "Android-Security und Funk";
+    public override string Name => "Android Security and Radio";
 
-    private readonly SignalCounter _denial    = new("Verweigerte Berechtigung", "Permission Denial");
+    private readonly SignalCounter _denial    = new("Permission Denials", "Permission Denial");
     private readonly SignalCounter _exception = new("SecurityException", "SecurityException");
-    private readonly SignalCounter _bluetooth = new("Bluetooth-Aktivitaet");
-    private readonly SignalCounter _wifi      = new("WLAN-Aktivitaet");
+    private readonly SignalCounter _bluetooth = new("Bluetooth Activity");
+    private readonly SignalCounter _wifi      = new("Wi-Fi Activity");
 
     public override void OnRecord(in LogRecord rec, ReadOnlySpan<byte> raw,
                                   ReadOnlySpan<byte> message, LogScanContext ctx, int orderIndex)
@@ -45,29 +45,29 @@ public sealed class AndroidSecurityAnalyzer : AndroidAnalyzerBase
     public override IEnumerable<AnalysisResult> Finish()
     {
         if (_denial.Any)
-            yield return Finding("Verweigerte Berechtigung",
-                "Das System hat Zugriffe abgewiesen, weil die aufrufende App die noetige " +
-                "Berechtigung nicht hatte.",
-                "Die Meldung nennt Aufrufer und Ziel; fehlende Berechtigung im Manifest pruefen.",
+            yield return Finding("Permission Denials",
+                "The system rejected access because the calling app did not have the " +
+                "required permission.",
+                "The message names caller and target; check the missing permission in the manifest.",
                 LogLevel.Warning, _denial);
 
         if (_exception.Any)
             yield return Finding("SecurityException",
-                "Eine App ist an einer Sicherheitspruefung gescheitert.",
-                "Stacktrace in den Folgezeilen auswerten.",
+                "An app failed a security check.",
+                "Review the stack trace in the following lines.",
                 LogLevel.Warning, _exception);
 
         if (_bluetooth.Any)
-            yield return Finding("Bluetooth-Aktivitaet",
-                "Zeilen aus dem Bluetooth-Stack. Fuer sich kein Fehler — der Einstieg, wenn eine " +
-                "Verbindung zu einem Geraet untersucht werden soll.",
-                "Zustandswechsel und Abbrueche stehen in den verlinkten Zeilen.",
+            yield return Finding("Bluetooth Activity",
+                "Lines from the Bluetooth stack. Not an error by itself — a starting point when " +
+                "investigating a connection to a device.",
+                "State changes and disconnects are in the linked lines.",
                 LogLevel.Info, _bluetooth);
 
         if (_wifi.Any)
-            yield return Finding("WLAN-Aktivitaet",
-                "Zeilen der WLAN-Dienste. Fuer sich kein Fehler.",
-                "Verbindungsverluste und Zustandswechsel stehen in den verlinkten Zeilen.",
+            yield return Finding("Wi-Fi Activity",
+                "Lines from the Wi-Fi services. Not an error by itself.",
+                "Connection losses and state changes are in the linked lines.",
                 LogLevel.Info, _wifi);
     }
 }

@@ -14,7 +14,7 @@ public static class MetricPreselection
     [
         // Der Akku-Analyzer liefert vier Serien; ohne diesen Eintrag entschiede die
         // Reihenfolge, welche drei davon beim Oeffnen sichtbar sind.
-        "Akkustand",
+        "Battery Level",
         "% Processor Time",
         "Available MBytes",
         "Committed Bytes",

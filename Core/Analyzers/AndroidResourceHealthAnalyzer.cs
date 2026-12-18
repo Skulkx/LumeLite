@@ -20,16 +20,16 @@ namespace LumeLite.Core.Analyzers;
 /// </summary>
 public sealed class AndroidResourceHealthAnalyzer : AndroidAnalyzerBase
 {
-    public override string Name => "Android-Ressourcen";
+    public override string Name => "Android Resources";
 
-    private readonly SignalCounter _ram = new("Arbeitsspeicher knapp",
+    private readonly SignalCounter _ram = new("Low Memory",
         "OutOfMemoryError", "onLowMemory");
 
-    private readonly SignalCounter _storage = new("Speichermedium auffaellig",
+    private readonly SignalCounter _storage = new("Storage Media Alert",
         "EXT4-fs error", "F2FS-fs error", "I/O error", "blk_update_request",
         "ENOSPC", "SQLITE_CORRUPT", "remount-ro");
 
-    private readonly SignalCounter _gpu = new("Grafik gestoert",
+    private readonly SignalCounter _gpu = new("Graphics Problem",
         "GPU HANG", "gpu fault", "EGL_BAD");
 
     public override void OnRecord(in LogRecord rec, ReadOnlySpan<byte> raw,
@@ -50,24 +50,24 @@ public sealed class AndroidResourceHealthAnalyzer : AndroidAnalyzerBase
     public override IEnumerable<AnalysisResult> Finish()
     {
         if (_ram.Any)
-            yield return Finding("Arbeitsspeicher knapp",
-                "Das System oder eine App ist an die Speichergrenze gestossen.",
-                "Speicherverbrauch der beteiligten Prozesse pruefen; grosse Bitmaps und " +
-                "Caches sind die haeufigste Ursache.",
+            yield return Finding("Low Memory",
+                "The system or an app has reached its memory limit.",
+                "Check the memory usage of the processes involved; large bitmaps and " +
+                "caches are the most common cause.",
                 LogLevel.Warning, _ram);
 
         if (_storage.Any)
-            yield return Finding("Speichermedium auffaellig",
-                "Der Kernel hat Fehler beim Zugriff auf den Datentraeger gemeldet.",
-                "Speichermedium pruefen: SMART-Werte beziehungsweise Herstellerdiagnose, " +
-                "und ob genuegend freier Platz vorhanden ist.",
+            yield return Finding("Storage Media Alert",
+                "The kernel reported errors accessing the storage device.",
+                "Check the storage device: SMART values or vendor diagnostics, " +
+                "and whether enough free space is available.",
                 LogLevel.Critical, _storage);
 
         if (_gpu.Any)
-            yield return Finding("Grafik gestoert",
-                "Der Grafiktreiber hat einen Haenger oder einen ungueltigen Zustand gemeldet.",
-                "Treiberversion und die betroffene App pruefen; haeufig reproduzierbar ueber " +
-                "eine bestimmte Oberflaeche.",
+            yield return Finding("Graphics Problem",
+                "The graphics driver reported a hang or an invalid state.",
+                "Check the driver version and the affected app; often reproducible through " +
+                "a specific screen.",
                 LogLevel.Warning, _gpu);
     }
 }

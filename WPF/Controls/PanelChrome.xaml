@@ -24,8 +24,8 @@
 
         <Button Command="{Binding CloseCommand}" Content="✕"
                 Style="{DynamicResource FlatButton}"
-                AutomationProperties.Name="Panel schließen"
+                AutomationProperties.Name="Close panel"
                 FontSize="11" Padding="4,1"
-                ToolTip="Panel schließen — zurück über View → Panels"/>
+                ToolTip="Close panel — reopen via View → Panels"/>
     </StackPanel>
 </UserControl>

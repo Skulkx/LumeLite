@@ -47,10 +47,10 @@ Notes on the table:
 - **General analyzers:** The analyzers are not part of the parser plugins; instead
   they are registered by the application and run across all loaded sources. The
   three general analyzers are `Known Error Patterns`, `Repeated Message Detection`
-  and `Log-Profil` (the latter format-neutral) and are available for every format.
-- **Android analyzers:** The five Android packages (`Android-Stabilitaet`,
-  `Android-Performance`, `Android-Security und Funk`, `Android-Ressourcen`,
-  `Android-Akku`) evaluate exclusively entries from sources whose parser is exactly
+  and `Log Profile` (the latter format-neutral) and are available for every format.
+- **Android analyzers:** The five Android packages (`Android Stability`,
+  `Android Performance`, `Android Security and Radio`, `Android Resources`,
+  `Android Battery`) evaluate exclusively entries from sources whose parser is exactly
   `Android Logcat`; in mixed sessions they ignore the other sources.
   WPF, TUI and PowerShell register the same analyzer factories; the PowerShell binding
   uses the same plugin loader and therefore exposes the same analyzer set.

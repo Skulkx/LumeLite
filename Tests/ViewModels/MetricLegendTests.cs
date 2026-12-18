@@ -105,7 +105,7 @@ public class MetricLegendTests
         // already held were refused as "more than 12" even when only a handful were selected.
         using var bed = TestBed.Create();
         var android = new MetricSource(@"C:\battery.csv", "battery.txt", "#4FC3F7");
-        foreach (string name in new[] { "Akku", "Temperatur", "Spannung", "Strom" })
+        foreach (string name in new[] { "Battery Level", "Temperature", "Voltage", "Current" })
             android.Add(new MetricSeries(name, "", MetricUnit.Count, 1));
         var live = new MetricSource("live://x", "Live", "#4FC3F7");
         for (int i = 1; i <= 16; i++)

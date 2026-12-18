@@ -72,14 +72,14 @@ public class AndroidSmokeTests
 
         var source = Assert.Single(battery.Curves);
         Assert.Equal(4, source.Series.Count);
-        Assert.Equal(106, source.Series.Single(s => s.Name == "Akkustand").Count);
+        Assert.Equal(106, source.Series.Single(s => s.Name == "Battery Level").Count);
 
-        var wear = Assert.Single(results, r => r.Title.StartsWith("Akkuverschleiss"));
+        var wear = Assert.Single(results, r => r.Title.StartsWith("Battery Wear"));
         Assert.Contains("92", wear.Description);
 
         // Das Referenzgeraet meldet durchweg health:2 (GOOD) und bleibt unter 45 °C.
-        Assert.DoesNotContain(results, r => r.Title.StartsWith("Akkuzustand"));
-        Assert.DoesNotContain(results, r => r.Title.StartsWith("Akku wird heiss"));
+        Assert.DoesNotContain(results, r => r.Title.StartsWith("Battery Health Reported"));
+        Assert.DoesNotContain(results, r => r.Title.StartsWith("Battery Is Hot"));
     }
 
     [Fact]
@@ -88,16 +88,16 @@ public class AndroidSmokeTests
         var r = RunAll();
         if (r is null) return;   // Dump nicht ausgecheckt
 
-        Assert.Contains(r, x => x.Title.StartsWith("Haeufigste Tags") && x.Description.Contains("Finsky"));
-        Assert.Contains(r, x => x.Title.StartsWith("Puffer-Neustarts")        && x.Title.Contains("2x"));
-        Assert.Contains(r, x => x.Title.StartsWith("Ruckler")                 && x.Title.Contains("4x"));
+        Assert.Contains(r, x => x.Title.StartsWith("Top Tags") && x.Description.Contains("Finsky"));
+        Assert.Contains(r, x => x.Title.StartsWith("Buffer Restarts")        && x.Title.Contains("2x"));
+        Assert.Contains(r, x => x.Title.StartsWith("Rendering Jank")                 && x.Title.Contains("4x"));
         Assert.Contains(r, x => x.Title.StartsWith("StrictMode")              && x.Title.Contains("44x"));
-        Assert.Contains(r, x => x.Title.StartsWith("Kaltstarts")              && x.Title.Contains("12x"));
-        Assert.Contains(r, x => x.Title.StartsWith("Verweigerte Berechtigung") && x.Title.Contains("18x"));
+        Assert.Contains(r, x => x.Title.StartsWith("Cold Starts")              && x.Title.Contains("12x"));
+        Assert.Contains(r, x => x.Title.StartsWith("Permission Denials") && x.Title.Contains("18x"));
         Assert.Contains(r, x => x.Title.StartsWith("SecurityException")       && x.Title.Contains("16x"));
-        Assert.Contains(r, x => x.Title.StartsWith("Prozesse beendet")        && x.Title.Contains("98x"));
-        Assert.Contains(r, x => x.Title.StartsWith("GC-Druck")                && x.Title.Contains("142x"));
-        Assert.Contains(r, x => x.Title.StartsWith("Speicherwarnungen")       && x.Title.Contains("328x"));
+        Assert.Contains(r, x => x.Title.StartsWith("Processes Terminated")        && x.Title.Contains("98x"));
+        Assert.Contains(r, x => x.Title.StartsWith("GC Pressure")             && x.Title.Contains("142x"));
+        Assert.Contains(r, x => x.Title.StartsWith("Memory Warnings")         && x.Title.Contains("328x"));
     }
 
     /// <summary>
@@ -116,17 +116,17 @@ public class AndroidSmokeTests
 
         Assert.DoesNotContain(r, x => x.Title.StartsWith("Watchdog"));
         Assert.DoesNotContain(r, x => x.Title.StartsWith("Tombstone"));
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Nativer Absturz"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Native Crash"));
         Assert.DoesNotContain(r, x => x.Title.StartsWith("ANR"));
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Java-Absturz"));
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Speicherkiller"));
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Speichermedium"));
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Grafik"));
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Arbeitsspeicher"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Java Crash"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Low-Memory Killer"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Storage Media Alert"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Graphics"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Low Memory"));
 
         // Die Uhr springt in dieser Datei nie: alle 183 Rueckschritte in Dateireihenfolge sind
         // kleiner als eine Sekunde und damit normale Verschraenkung der Ringpuffer von
         // "logcat -b all". Eine Zaehlung ohne Schwelle meldete hier 183 Uhrenspruenge.
-        Assert.DoesNotContain(r, x => x.Title.StartsWith("Uhr springt rueckwaerts"));
+        Assert.DoesNotContain(r, x => x.Title.StartsWith("Clock Jumps Backwards"));
     }
 }

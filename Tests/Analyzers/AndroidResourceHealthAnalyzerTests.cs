@@ -12,13 +12,13 @@ public class AndroidResourceHealthAnalyzerTests
     [Fact]
     public void ReportsOutOfMemory()
         => Assert.Contains(Run("01-01 10:00:00.000 5000 5000 E App: java.lang.OutOfMemoryError: Failed to allocate\n"),
-                           x => x.Title.StartsWith("Arbeitsspeicher"));
+                           x => x.Title.StartsWith("Low Memory"));
 
     [Fact]
     public void ReportsFilesystemErrors()
     {
         var r = Run("01-01 10:00:00.000  500  500 E kernel: EXT4-fs error (device sda12): ext4_find_entry\n");
-        var f = Assert.Single(r, x => x.Title.StartsWith("Speichermedium"));
+        var f = Assert.Single(r, x => x.Title.StartsWith("Storage Media Alert"));
         Assert.Equal(LogLevel.Critical, f.Severity);
     }
 
@@ -31,16 +31,16 @@ public class AndroidResourceHealthAnalyzerTests
     public void FilesystemFindingIsWordedAsAnIndicatorNotADiagnosis()
     {
         var f = Assert.Single(Run("01-01 10:00:00.000  500  500 E kernel: I/O error on dev sda12\n"),
-                              x => x.Title.StartsWith("Speichermedium"));
+                              x => x.Title.StartsWith("Storage Media Alert"));
 
-        Assert.Contains("pruefen", f.SuggestedFix!, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("defekt", f.Description, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("check", f.SuggestedFix!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("defective", f.Description, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
     public void ReportsGpuFaults()
         => Assert.Contains(Run("01-01 10:00:00.000  300  300 E Adreno-GSL: GPU HANG detected\n"),
-                           x => x.Title.StartsWith("Grafik"));
+                           x => x.Title.StartsWith("Graphics"));
 
     /// <summary>
     /// Regression: Der Referenzdump enthaelt 430 Zeilen mit Tag "Adreno" — durchweg
