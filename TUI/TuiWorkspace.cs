@@ -82,7 +82,7 @@ public sealed class TuiWorkspace : IDisposable
     private int _timelineCursor = -1;
     private const int DefaultTimelineBucketCount = 120;
     private string _searchQuery = string.Empty;
-    private string _statusMessage = "Keine Dateien geladen.";
+    private string _statusMessage = "No files loaded.";
     private string? _loadingText;
     private int _activeLoads;
     private int _selectedPosition = -1;
@@ -247,20 +247,20 @@ public sealed class TuiWorkspace : IDisposable
             {
                 if (!File.Exists(path))
                 {
-                    _statusMessage = $"Datei nicht gefunden: {path}";
+                    _statusMessage = $"File not found: {path}";
                     RaiseStateChanged();
                     continue;
                 }
 
-                _loadingText = $"Lade {Path.GetFileName(path)} …";
+                _loadingText = $"Loading {Path.GetFileName(path)} …";
                 // Vor dem await, damit die Karte erscheint, bevor das Indexieren überhaupt beginnt.
                 BeginPendingSource(path);
                 try
                 {
                     int loaded = await _logService.LoadFileAsync(path).ConfigureAwait(false);
                     _statusMessage = loaded > 0
-                        ? $"{Path.GetFileName(path)}: {loaded:N0} Einträge geladen."
-                        : $"{Path.GetFileName(path)}: bereits geladen.";
+                        ? $"{Path.GetFileName(path)}: {loaded:N0} entries loaded."
+                        : $"{Path.GetFileName(path)}: already loaded.";
                     RememberRecentFile(path);
                 }
                 catch (Exception ex)
@@ -281,7 +281,7 @@ public sealed class TuiWorkspace : IDisposable
             }
             RefreshSources();
             if (_sources.Count == 0 && string.IsNullOrEmpty(_statusMessage))
-                _statusMessage = "Keine Dateien geladen.";
+                _statusMessage = "No files loaded.";
             RaiseStateChanged();
         }
     }
@@ -292,7 +292,7 @@ public sealed class TuiWorkspace : IDisposable
         if (!File.Exists(path))
         {
             RemoveRecentFile(path);
-            _statusMessage = $"Datei nicht gefunden: {path}";
+            _statusMessage = $"File not found: {path}";
             RaiseStateChanged();
             return;
         }
@@ -309,7 +309,7 @@ public sealed class TuiWorkspace : IDisposable
         string[] files = SampleLogDirectory is string directory ? EnumerateSampleLogs(directory) : [];
         if (files.Length == 0)
         {
-            _statusMessage = "Keine Beispiellogs gefunden.";
+            _statusMessage = "No sample logs found.";
             RaiseStateChanged();
             return;
         }
@@ -485,8 +485,8 @@ public sealed class TuiWorkspace : IDisposable
         bool enable = !source.IsLive;
         _logService.ToggleLiveMode(source.FilePath, enable);
         _statusMessage = enable
-            ? $"{source.DisplayName}: Live-Modus an."
-            : $"{source.DisplayName}: Live-Modus aus.";
+            ? $"{source.DisplayName}: live mode on."
+            : $"{source.DisplayName}: live mode off.";
         RefreshSources();
         RaiseStateChanged();
     }
@@ -498,8 +498,8 @@ public sealed class TuiWorkspace : IDisposable
         if (!_hiddenSources.Remove(source.FilePath))
             _hiddenSources.Add(source.FilePath);
         _statusMessage = IsSourceVisible(source.FilePath)
-            ? $"{source.DisplayName}: sichtbar."
-            : $"{source.DisplayName}: ausgeblendet.";
+            ? $"{source.DisplayName}: visible."
+            : $"{source.DisplayName}: hidden.";
         // Eine ausgeblendete Quelle darf keinen Fokus halten: Sie würde alle übrigen Zeilen dimmen und selbst nichts zeigen.
         if (!IsSourceVisible(source.FilePath)) ClearSourceFocus(source.FilePath);
         RefreshSources();
@@ -517,7 +517,7 @@ public sealed class TuiWorkspace : IDisposable
         if (allOthersHidden)
         {
             _hiddenSources.Clear();
-            _statusMessage = "Alle Quellen sichtbar.";
+            _statusMessage = "All sources visible.";
         }
         else
         {
@@ -529,7 +529,7 @@ public sealed class TuiWorkspace : IDisposable
                 _hiddenSources.Add(other.FilePath);
                 ClearSourceFocus(other.FilePath);
             }
-            _statusMessage = $"Nur {source.DisplayName} sichtbar.";
+            _statusMessage = $"Only {source.DisplayName} visible.";
         }
 
         RefreshSources();
@@ -566,7 +566,7 @@ public sealed class TuiWorkspace : IDisposable
         _hiddenSources.Remove(source.FilePath);
         ClearSourceFocus(source.FilePath);
         _logService.RemoveSource(source.FilePath);
-        _statusMessage = $"{source.DisplayName} geschlossen.";
+        _statusMessage = $"{source.DisplayName} closed.";
         RefreshSources();
         RaiseStateChanged();
     }
@@ -595,13 +595,13 @@ public sealed class TuiWorkspace : IDisposable
 
         if (!source.IsVisible)
         {
-            _statusMessage = $"{source.DisplayName} ist ausgeblendet und kann nicht fokussiert werden.";
+            _statusMessage = $"{source.DisplayName} is hidden and cannot be focused.";
             RaiseStateChanged();
             return;
         }
 
         _focusedSourcePath = source.FilePath;
-        _statusMessage = $"Fokus: {source.DisplayName}.";
+        _statusMessage = $"Focus: {source.DisplayName}.";
         await ApplyFilterAsync().ConfigureAwait(false);
     }
 
@@ -610,7 +610,7 @@ public sealed class TuiWorkspace : IDisposable
     {
         if (_focusedSourcePath is null) return;
         _focusedSourcePath = null;
-        _statusMessage = "Quellenfokus aufgehoben.";
+        _statusMessage = "Source focus cleared.";
         await ApplyFilterAsync().ConfigureAwait(false);
     }
 
@@ -625,7 +625,7 @@ public sealed class TuiWorkspace : IDisposable
     public async Task SetFilterTextAsync(string text)
     {
         _filterText = text.Trim();
-        _statusMessage = string.IsNullOrEmpty(_filterText) ? "Filter gelöscht." : $"Filter: {_filterText}";
+        _statusMessage = string.IsNullOrEmpty(_filterText) ? "Filter cleared." : $"Filter: {_filterText}";
         await ApplyFilterAsync().ConfigureAwait(false);
     }
 
@@ -634,8 +634,8 @@ public sealed class TuiWorkspace : IDisposable
         _levelMask ^= 1u << (int)level;
         if (_levelMask == 0) _levelMask = 1u << (int)level; // never hide every level
         _statusMessage = IsLevelVisible(level)
-            ? $"{level}: ein."
-            : $"{level}: aus.";
+            ? $"{level}: on."
+            : $"{level}: off.";
         await ApplyFilterAsync().ConfigureAwait(false);
     }
 
@@ -648,7 +648,7 @@ public sealed class TuiWorkspace : IDisposable
         _activeTimeRange = null;
         _pendingTimeRange = null;
         _timelineAnchor = -1;
-        _statusMessage = "Alle Filter gelöscht.";
+        _statusMessage = "All filters cleared.";
         RefreshSources();
         await ApplyFilterAsync().ConfigureAwait(false);
     }
@@ -658,7 +658,7 @@ public sealed class TuiWorkspace : IDisposable
         _activeTimeRange = null;
         _pendingTimeRange = null;
         _timelineAnchor = -1;
-        _statusMessage = "Zeitfilter gelöscht.";
+        _statusMessage = "Time filter cleared.";
         return ApplyFilterAsync();
     }
 
@@ -707,7 +707,7 @@ public sealed class TuiWorkspace : IDisposable
         }
         catch (Exception ex)
         {
-            if (version == _filterVersion) _statusMessage = $"Filter fehlgeschlagen: {ex.Message}";
+            if (version == _filterVersion) _statusMessage = $"Filter failed: {ex.Message}";
         }
         finally
         {
@@ -857,12 +857,12 @@ public sealed class TuiWorkspace : IDisposable
             _searchVersion++;
             _searchService.Clear();
             IsSearching = false;
-            _statusMessage = "Suche gelöscht.";
+            _statusMessage = "Search cleared.";
             RaiseStateChanged();
             return Task.CompletedTask;
         }
 
-        _statusMessage = $"Suche: {_searchQuery}";
+        _statusMessage = $"Search: {_searchQuery}";
         _searchTask = RunSearchAsync(_searchQuery, _filterVersion, CancellationToken.None);
         return _searchTask;
     }
@@ -911,7 +911,7 @@ public sealed class TuiWorkspace : IDisposable
         }
         catch (Exception ex)
         {
-            if (version == _searchVersion) _statusMessage = $"Suche fehlgeschlagen: {ex.Message}";
+            if (version == _searchVersion) _statusMessage = $"Search failed: {ex.Message}";
         }
         finally
         {
@@ -944,7 +944,7 @@ public sealed class TuiWorkspace : IDisposable
         _searchService.Clear();
         _searchQuery = string.Empty;
         IsSearching = false;
-        _statusMessage = "Suche gelöscht.";
+        _statusMessage = "Search cleared.";
         RaiseStateChanged();
     }
 
@@ -1039,7 +1039,7 @@ public sealed class TuiWorkspace : IDisposable
         UpdatePendingTimeRange();
         if (_pendingTimeRange is not TimeRange range)
         {
-            _statusMessage = "Kein Zeitbereich ausgewählt.";
+            _statusMessage = "No time range selected.";
             RaiseStateChanged();
             return;
         }
@@ -1047,7 +1047,7 @@ public sealed class TuiWorkspace : IDisposable
         _activeTimeRange = range;
         _pendingTimeRange = null;
         _timelineAnchor = -1;
-        _statusMessage = $"Zeitfilter: {FormatUtcTicks(range.StartUtcTicks)}–{FormatUtcTicks(range.EndUtcTicks)}";
+        _statusMessage = $"Time filter: {FormatUtcTicks(range.StartUtcTicks)}–{FormatUtcTicks(range.EndUtcTicks)}";
         await ApplyFilterAsync().ConfigureAwait(false);
     }
 
@@ -1057,7 +1057,7 @@ public sealed class TuiWorkspace : IDisposable
         {
             _timelineAnchor = -1;
             _pendingTimeRange = null;
-            _statusMessage = "Zeitauswahl verworfen.";
+            _statusMessage = "Time selection discarded.";
             RaiseStateChanged();
             return;
         }
@@ -1138,7 +1138,7 @@ public sealed class TuiWorkspace : IDisposable
         }
         catch (Exception ex)
         {
-            if (version == _statsVersion) _statusMessage = $"Statistik fehlgeschlagen: {ex.Message}";
+            if (version == _statsVersion) _statusMessage = $"Statistics failed: {ex.Message}";
         }
         finally
         {
@@ -1166,12 +1166,12 @@ public sealed class TuiWorkspace : IDisposable
         if (!IsLoading) return;
         if (progress.IsComplete)
         {
-            _loadingText = $"{progress.FileName}: {progress.EntriesParsed:N0} Einträge.";
+            _loadingText = $"{progress.FileName}: {progress.EntriesParsed:N0} entries.";
         }
         else if (progress.TotalBytes > 0)
         {
             int percent = (int)Math.Clamp(progress.BytesRead * 100 / progress.TotalBytes, 0, 100);
-            _loadingText = $"Lade {progress.FileName} … {percent} %";
+            _loadingText = $"Loading {progress.FileName} … {percent} %";
         }
         ApplyPendingProgress(progress);
         RaiseStateChanged();

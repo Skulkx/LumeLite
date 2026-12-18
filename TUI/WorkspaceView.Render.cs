@@ -52,9 +52,9 @@ public sealed partial class WorkspaceView
         if (width < 60 || height < 12)
         {
             PutClipped(1, 0, "LumeLite", TuiTheme.OverlayBorder, width - 1);
-            PutClipped(1, 2, $"Fenster zu klein ({width}×{height}). Mindestens 60×12, empfohlen 100×28.",
+            PutClipped(1, 2, $"Window too small ({width}×{height}). Minimum 60×12, recommended 100×28.",
                 TuiTheme.OverlayBg, width - 2);
-            PutClipped(1, 4, "Strg+Q beendet.", TuiTheme.OverlayMuted, width - 2);
+            PutClipped(1, 4, "Ctrl+Q quits.", TuiTheme.OverlayMuted, width - 2);
             return true;
         }
 
@@ -144,8 +144,8 @@ public sealed partial class WorkspaceView
         int visibleSources = _workspace.Sources.Count(s => s.IsVisible);
         var parts = new List<string>
         {
-            $"{visibleSources}/{_workspace.Sources.Count} Quellen",
-            $"{_workspace.FilteredCount:N0}/{_workspace.TotalCount:N0} Einträge",
+            $"{visibleSources}/{_workspace.Sources.Count} sources",
+            $"{_workspace.FilteredCount:N0}/{_workspace.TotalCount:N0} entries",
         };
         bool hasFilter = !string.IsNullOrEmpty(_workspace.FilterText)
                          || _workspace.LevelMask != FilterSpec.AllLevels
@@ -156,9 +156,9 @@ public sealed partial class WorkspaceView
         if (_workspace.LevelMask != FilterSpec.AllLevels)
             parts.Add($"Level {CountSetBits(_workspace.LevelMask)}/7");
         if (_workspace.HasActiveTimeRange)
-            parts.Add($"Zeit {ShortTime(_workspace.ActiveTimeRangeStart)}–{ShortTime(_workspace.ActiveTimeRangeEnd)}");
+            parts.Add($"Time {ShortTime(_workspace.ActiveTimeRangeStart)}–{ShortTime(_workspace.ActiveTimeRangeEnd)}");
         if (visibleSources != _workspace.Sources.Count)
-            parts.Add("Quellen gefiltert");
+            parts.Add("Sources filtered");
 
         int summaryX = x + 1;
         if (summaryX >= width) return;
@@ -200,7 +200,7 @@ public sealed partial class WorkspaceView
         if (rect.IsEmpty) return;
 
         int visible = _workspace.Sources.Count(s => s.IsVisible);
-        DrawBox(rect, $"{TuiGlyphs.Folder} Quellen · {visible}/{_workspace.Sources.Count}", _focus == PaneFocus.Sources);
+        DrawBox(rect, $"{TuiGlyphs.Folder} Sources · {visible}/{_workspace.Sources.Count}", _focus == PaneFocus.Sources);
         Rectangle inner = Deflate(rect);
         AddRegion(inner, () => FocusPane(PaneFocus.Sources));
 
@@ -208,11 +208,11 @@ public sealed partial class WorkspaceView
         if (_workspace.Sources.Count == 0 && pending == null)
         {
             int y = inner.Y + 1;
-            PutClipped(inner.X + 1, y, $"{TuiGlyphs.Folder} Keine Dateien geladen", TuiTheme.AccentText, inner.Width - 2);
+            PutClipped(inner.X + 1, y, $"{TuiGlyphs.Folder} No files loaded", TuiTheme.AccentText, inner.Width - 2);
             if (inner.Height > 3)
             {
                 int openY = y + 2;
-                string open = "O  Dateien öffnen";
+                string open = "O  Open files";
                 bool selected = _focus == PaneFocus.Sources;
                 Color bg = selected ? TuiTheme.SelectBg : TuiTheme.PanelBg;
                 if (selected)
@@ -227,7 +227,7 @@ public sealed partial class WorkspaceView
                 AddRegion(new Rectangle(inner.X, openY, inner.Width, 1), () => OpenFilesRequested?.Invoke());
             }
             if (inner.Height > 5)
-                PutClipped(inner.X + 1, y + 4, "F10 öffnet das Menü.", TuiTheme.MutedText, inner.Width - 2);
+                PutClipped(inner.X + 1, y + 4, "F10 opens the menu.", TuiTheme.MutedText, inner.Width - 2);
             return;
         }
 
@@ -286,7 +286,7 @@ public sealed partial class WorkspaceView
             Attribute liveAttr = source.IsLive
                 ? new Attribute(TuiTheme.Live, bg, TextStyle.Bold)
                 : mutedAttr;
-            string liveText = source.IsLive ? $"{TuiGlyphs.Play} LIVE" : $"{TuiGlyphs.Pause} aus";
+            string liveText = source.IsLive ? $"{TuiGlyphs.Play} LIVE" : $"{TuiGlyphs.Pause} off";
             Put(liveX, y, Fit(liveText, liveWidth), liveAttr);
 
             string path = source.FilePath;
@@ -323,7 +323,7 @@ public sealed partial class WorkspaceView
         Attribute fillAttr = new(TuiTheme.Accent, bg);
 
         string percent = pending.IsIndeterminate
-            ? "Lädt …"
+            ? "Loading …"
             : $"{Math.Round(pending.ProgressRatio * 100):0} %";
         int percentWidth = Math.Min(inner.Width, Columns(percent));
         int percentX = inner.Right - percentWidth;
@@ -367,7 +367,7 @@ public sealed partial class WorkspaceView
     private void DrawLogsPane()
     {
         Rectangle rect = _layout.Logs;
-        DrawBox(rect, $"Protokoll · {_workspace.FilteredCount:N0} / {_workspace.TotalCount:N0}",
+        DrawBox(rect, $"Log · {_workspace.FilteredCount:N0} / {_workspace.TotalCount:N0}",
             _focus == PaneFocus.Logs);
         Rectangle inner = Deflate(rect);
         if (inner.Width <= 0 || inner.Height <= 0) return;
@@ -391,10 +391,10 @@ public sealed partial class WorkspaceView
 
         int headerY = inner.Y;
         Attribute headerAttr = TuiTheme.DimText;
-        Put(timeX, headerY, Fit("Zeit", timeW), headerAttr);
+        Put(timeX, headerY, Fit("Time", timeW), headerAttr);
         Put(levelX, headerY, Fit("Level", levelW), headerAttr);
-        if (sourceW > 0) Put(sourceX, headerY, Fit("Quelle", sourceW), headerAttr);
-        Put(messageX, headerY, Fit("Nachricht", messageW), headerAttr);
+        if (sourceW > 0) Put(sourceX, headerY, Fit("Source", sourceW), headerAttr);
+        Put(messageX, headerY, Fit("Message", messageW), headerAttr);
 
         int rowsTop = inner.Y + 1;
         int rows = Math.Max(0, inner.Height - 1);
@@ -413,13 +413,13 @@ public sealed partial class WorkspaceView
             string second;
             if (_workspace.IsLoading)
             {
-                first = _workspace.LoadingText ?? "Dateien werden geladen …";
+                first = _workspace.LoadingText ?? "Loading files …";
                 second = "";
             }
             else
             {
-                first = "Keine Einträge für den aktuellen Filter.";
-                second = "f Filter · Leertaste Level (Statistik) · Quellen links";
+                first = "No entries match the current filter.";
+                second = "f Filter · Space Level (Stats) · Sources left";
             }
             if (rows > 0)
                 PutClipped(inner.X + 1, messageY, first, TuiTheme.MutedText, inner.Width - 2);
@@ -455,7 +455,7 @@ public sealed partial class WorkspaceView
             Color sourceColor = dimmed ? TuiTheme.Dim : TuiTheme.ParseHex(entry.SourceColorHex, TuiTheme.Accent);
             Put(markerX, y, TuiGlyphs.Circle, new Attribute(sourceColor, bg, TextStyle.Bold));
 
-            string time = entry.Timestamp?.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) ?? "(keine Zeit)";
+            string time = entry.Timestamp?.ToString("HH:mm:ss.fff", CultureInfo.InvariantCulture) ?? "(no time)";
             Put(timeX, y, Fit(time, timeW), mutedAttr);
 
             string level = LevelAbbreviation(entry.Level);
@@ -543,16 +543,16 @@ public sealed partial class WorkspaceView
             y++;
         }
 
-        Line("LumeLite – Dein Spotlight auf Fehler.", TuiTheme.AccentText);
-        Line("Riesige Logs: Memory-Mapped · 40-Byte-Records · 30 Mio. Einträge ≈ 1,2 GB", TuiTheme.MutedText);
+        Line("LumeLite – Your spotlight on errors.", TuiTheme.AccentText);
+        Line("Huge logs: memory-mapped · 40-byte records · 30M entries ≈ 1.2 GB", TuiTheme.MutedText);
         Line("", TuiTheme.Base);
-        Line("Noch keine Einträge.", TuiTheme.MutedText);
+        Line("No entries yet.", TuiTheme.MutedText);
         for (int i = 0; i < items.Count; i++)
         {
-            if (i == 2) Line("Zuletzt geöffnet:", TuiTheme.MutedText);
+            if (i == 2) Line("Recently opened:", TuiTheme.MutedText);
             ActionLine(i, items[i].Label, i < 2 ? TuiTheme.AccentText : TuiTheme.Base);
         }
-        Line("F10 öffnet das Menü.", TuiTheme.DimText);
+        Line("F10 opens the menu.", TuiTheme.DimText);
     }
 
     private void DrawMessage(int x, int y, int width, string message, Attribute baseAttr, string search)
@@ -608,8 +608,8 @@ public sealed partial class WorkspaceView
     {
         Rectangle rect = _layout.Stats;
         string title = _workspace.IsStatsComputing
-            ? $"{TuiGlyphs.Chart} Statistik · rechnet …"
-            : $"{TuiGlyphs.Chart} Statistik";
+            ? $"{TuiGlyphs.Chart} Statistics · computing…"
+            : $"{TuiGlyphs.Chart} Statistics";
         DrawBox(rect, title, _focus == PaneFocus.Stats);
         Rectangle inner = Deflate(rect);
         if (inner.Width <= 0 || inner.Height <= 0) return;
@@ -764,12 +764,12 @@ public sealed partial class WorkspaceView
     private void DrawTimelinePane()
     {
         Rectangle rect = _layout.Timeline;
-        string title = $"{TuiGlyphs.Clock} Zeitachse";
+        string title = $"{TuiGlyphs.Clock} Timeline";
         if (_workspace.HasPendingTimeSelection)
         {
             int start = _workspace.PendingTimeRangeStart;
             int end = _workspace.PendingTimeRangeEnd;
-            title += $" · Auswahl {ShortTime(_workspace.TimelineBuckets[start].StartUtcTicks)}–{ShortTime(_workspace.TimelineBuckets[end].EndUtcTicks)}";
+            title += $" · Selection {ShortTime(_workspace.TimelineBuckets[start].StartUtcTicks)}–{ShortTime(_workspace.TimelineBuckets[end].EndUtcTicks)}";
         }
         else if (_workspace.HasActiveTimeRange)
         {
@@ -784,7 +784,7 @@ public sealed partial class WorkspaceView
         IReadOnlyList<TimelineBucket> buckets = _workspace.TimelineBuckets;
         if (buckets.Count == 0)
         {
-            PutClipped(inner.X, inner.Y, "Keine Zeitdaten.", TuiTheme.MutedText, inner.Width);
+            PutClipped(inner.X, inner.Y, "No time data.", TuiTheme.MutedText, inner.Width);
             return;
         }
 
@@ -1035,7 +1035,7 @@ public sealed partial class WorkspaceView
 
         if (_inputMode != InputMode.None)
         {
-            string prefix = _inputMode == InputMode.Search ? $"{TuiGlyphs.Search} Suche: " : $"{TuiGlyphs.Filter} Filter: ";
+            string prefix = _inputMode == InputMode.Search ? $"{TuiGlyphs.Search} Search: " : $"{TuiGlyphs.Filter} Filter: ";
             Put(0, y, prefix, TuiTheme.FooterKey);
             int startX = Columns(prefix);
             int available = Math.Max(1, width - startX - 1);
@@ -1067,23 +1067,23 @@ public sealed partial class WorkspaceView
         {
             int current = _workspace.SearchCurrentNumber;
             string search = _workspace.IsSearching
-                ? $"Suche läuft: \"{_workspace.SearchQuery}\""
+                ? $"Search running: \"{_workspace.SearchQuery}\""
                 : current > 0
-                    ? $"Suche \"{_workspace.SearchQuery}\" {current}/{_workspace.SearchMatchCount:N0}"
-                    : $"Suche \"{_workspace.SearchQuery}\" 0 Treffer";
+                    ? $"Search \"{_workspace.SearchQuery}\" {current}/{_workspace.SearchMatchCount:N0}"
+                    : $"Search \"{_workspace.SearchQuery}\" 0 matches";
             rightParts.Add((search, TuiTheme.Footer, () => BeginInput(InputMode.Search, _workspace.SearchQuery)));
         }
         if (!_workspace.FollowTail)
         {
             string follow = _workspace.PendingNewCount > 0
-                ? $"↓ Auto-Scroll pausiert · {_workspace.PendingNewCount:N0} neu (G)"
-                : "↓ Auto-Scroll pausiert (G)";
+                ? $"↓ Auto-Scroll paused · {_workspace.PendingNewCount:N0} new (G)"
+                : "↓ Auto-Scroll paused (G)";
             rightParts.Add((follow, new Attribute(TuiTheme.Warning, TuiTheme.HeaderBg, TextStyle.Bold),
                 () => _workspace.GoToEnd()));
         }
         else
         {
-            rightParts.Add(("↓ Auto-Scroll aktiv", new Attribute(TuiTheme.Info, TuiTheme.HeaderBg), null));
+            rightParts.Add(("↓ Auto-Scroll active", new Attribute(TuiTheme.Info, TuiTheme.HeaderBg), null));
         }
 
         string right = string.Join("  ", rightParts.Select(p => p.Text));
@@ -1113,15 +1113,15 @@ public sealed partial class WorkspaceView
         else
         {
             var activity = new List<string>();
-            if (_workspace.IsFiltering) activity.Add("Filter läuft …");
-            if (_workspace.IsSearching) activity.Add("Suche läuft …");
-            if (_workspace.IsStatsComputing && _workspace.Statistics == null) activity.Add("Statistik läuft …");
+            if (_workspace.IsFiltering) activity.Add("Filtering…");
+            if (_workspace.IsSearching) activity.Add("Searching…");
+            if (_workspace.IsStatsComputing && _workspace.Statistics == null) activity.Add("Computing statistics…");
             left = activity.Count > 0
                 ? string.Join(" · ", activity) + (_workspace.StatusMessage.Length > 0 ? "  ·  " + _workspace.StatusMessage : "")
                 : _workspace.StatusMessage;
         }
         if (MouseReleased)
-            left = "Maus freigegeben: Text mit der Maus auswählen · M aktiviert Maus wieder"
+            left = "Mouse released: select terminal text with the mouse · M captures it again"
                    + (left.Length > 0 ? "  ·  " + left : "");
         if (!string.IsNullOrEmpty(left))
         {
@@ -1137,7 +1137,7 @@ public sealed partial class WorkspaceView
         List<Hint> hints = BuildHints();
 
         string quitKey = "^Q";
-        string quitLabel = "Beenden";
+        string quitLabel = "Quit";
         int quitWidth = Columns(quitKey) + 1 + Columns(quitLabel);
         int quitX = width - quitWidth - 1;
         Put(quitX, y, quitKey, TuiTheme.FooterKey);
@@ -1172,53 +1172,53 @@ public sealed partial class WorkspaceView
             case PaneFocus.Sources:
                 if (IsSourceEmptyState)
                 {
-                    hints.Add(new Hint("↑↓", "Auswahl", null));
-                    hints.Add(new Hint("Enter", "Öffnen", () => OpenFilesRequested?.Invoke()));
-                    hints.Add(new Hint("O", "Dateien", () => OpenFilesRequested?.Invoke()));
+                    hints.Add(new Hint("↑↓", "Select", null));
+                    hints.Add(new Hint("Enter", "Open", () => OpenFilesRequested?.Invoke()));
+                    hints.Add(new Hint("O", "Files", () => OpenFilesRequested?.Invoke()));
                     break;
                 }
-                hints.Add(new Hint("↑↓", "Quelle", null));
+                hints.Add(new Hint("↑↓", "Source", null));
                 if (source != null)
                 {
                     string path = source;
-                    hints.Add(new Hint("Leertaste", "Sichtbar",
+                    hints.Add(new Hint("Space", "Visible",
                         () => Run(_workspace.ToggleSourceVisibilityAsync(path))));
-                    hints.Add(new Hint("Enter", "Nur diese", () => Run(_workspace.ShowOnlySourceAsync(path))));
-                    hints.Add(new Hint("F", _workspace.HasSourceFocus ? "Fokus aus" : "Fokus",
+                    hints.Add(new Hint("Enter", "Only this", () => Run(_workspace.ShowOnlySourceAsync(path))));
+                    hints.Add(new Hint("F", _workspace.HasSourceFocus ? "Focus off" : "Focus",
                         () => Run(_workspace.ToggleSourceFocusAsync(path))));
                     hints.Add(new Hint("L", "Live", () => _workspace.ToggleLive(path)));
-                    hints.Add(new Hint("Entf", "Schließen", () => _workspace.RemoveSource(path)));
+                    hints.Add(new Hint("Del", "Close", () => _workspace.RemoveSource(path)));
                 }
-                hints.Add(new Hint("O", "Dateien", () => OpenFilesRequested?.Invoke()));
+                hints.Add(new Hint("O", "Files", () => OpenFilesRequested?.Invoke()));
                 break;
             case PaneFocus.Logs:
                 if (IsLogEmptyState)
                 {
-                    hints.Add(new Hint("↑↓", "Auswahl", null));
-                    hints.Add(new Hint("Enter", "Ausführen", () => RunSelectedEmptyLogItem()));
-                    hints.Add(new Hint("O", "Dateien", () => OpenFilesRequested?.Invoke()));
+                    hints.Add(new Hint("↑↓", "Select", null));
+                    hints.Add(new Hint("Enter", "Run", () => RunSelectedEmptyLogItem()));
+                    hints.Add(new Hint("O", "Files", () => OpenFilesRequested?.Invoke()));
                     break;
                 }
-                hints.Add(new Hint("↑↓", "Zeile", null));
+                hints.Add(new Hint("↑↓", "Line", null));
                 hints.Add(new Hint("Enter", "Detail", OpenDetail));
-                hints.Add(new Hint("/", "Suche", () => BeginInput(InputMode.Search, _workspace.SearchQuery)));
+                hints.Add(new Hint("/", "Search", () => BeginInput(InputMode.Search, _workspace.SearchQuery)));
                 hints.Add(new Hint("f", "Filter", () => BeginInput(InputMode.Filter, _workspace.FilterText)));
-                hints.Add(new Hint("n/N", "Treffer", () => _workspace.SearchNext()));
-                hints.Add(new Hint("Ende", "Auto-Scroll", () => _workspace.GoToEnd()));
+                hints.Add(new Hint("n/N", "Match", () => _workspace.SearchNext()));
+                hints.Add(new Hint("End", "Auto-scroll", () => _workspace.GoToEnd()));
                 if (_workspace.HasSourceFocus)
-                    hints.Add(new Hint("Esc", "Fokus weg", () => Run(_workspace.ClearSourceFocusAsync())));
+                    hints.Add(new Hint("Esc", "Clear focus", () => Run(_workspace.ClearSourceFocusAsync())));
                 break;
             case PaneFocus.Stats:
                 hints.Add(new Hint("↑↓", "Level", null));
-                hints.Add(new Hint("Leertaste", "Level an/aus", () => Run(_workspace.ToggleSelectedLevelAsync())));
-                hints.Add(new Hint("PgUp/PgDn", "Scrollen", null));
+                hints.Add(new Hint("Space", "Level on/off", () => Run(_workspace.ToggleSelectedLevelAsync())));
+                hints.Add(new Hint("PgUp/PgDn", "Scroll", null));
                 break;
             case PaneFocus.Timeline:
-                hints.Add(new Hint("←→", "Zeit", null));
-                hints.Add(new Hint("Shift+←→", "Auswahl", null));
-                hints.Add(new Hint("Enter", "Anwenden", () => Run(_workspace.ApplyTimelineSelectionAsync())));
+                hints.Add(new Hint("←→", "Time", null));
+                hints.Add(new Hint("Shift+←→", "Select", null));
+                hints.Add(new Hint("Enter", "Apply", () => Run(_workspace.ApplyTimelineSelectionAsync())));
                 hints.Add(new Hint("Esc",
-                    _workspace.HasSourceFocus && !_workspace.HasPendingTimeSelection ? "Fokus weg" : "Verwerfen/Löschen",
+                    _workspace.HasSourceFocus && !_workspace.HasPendingTimeSelection ? "Clear focus" : "Discard/Clear",
                     () =>
                     {
                         if (_workspace.HasPendingTimeSelection || !_workspace.HasSourceFocus)
@@ -1228,8 +1228,8 @@ public sealed partial class WorkspaceView
                     }));
                 break;
         }
-        hints.Add(new Hint("Tab", "Bereich", () => CycleFocus(1)));
-        hints.Add(new Hint("F1", "Hilfe", OpenHelp));
+        hints.Add(new Hint("Tab", "Pane", () => CycleFocus(1)));
+        hints.Add(new Hint("F1", "Help", OpenHelp));
         return hints;
     }
 
@@ -1287,15 +1287,15 @@ public sealed partial class WorkspaceView
         int textWidth = Math.Max(10, overlayWidth - 2);
         List<OverlayLine> lines = BuildDetailLines(_detailEntry, textWidth);
         DrawOverlay(width, height, $"Detail · {_detailEntry.SourceFileName}:{_detailEntry.LineNumber}",
-            lines, "↑↓ PgUp/PgDn Scrollen   Esc/Enter/× Schließen");
+            lines, "↑↓ PgUp/PgDn Scroll   Esc/Enter/× Close");
     }
 
     private void DrawHelp(int width, int height)
     {
         int overlayWidth = Math.Clamp(width - 6, 34, Math.Min(100, width - 2));
         List<OverlayLine> lines = BuildHelpLines(Math.Max(10, overlayWidth - 2));
-        DrawOverlay(width, height, $"{TuiGlyphs.Info} Hilfe und Tastenbelegung", lines,
-            "↑↓ PgUp/PgDn Scrollen   Esc/Enter/× Schließen");
+        DrawOverlay(width, height, $"{TuiGlyphs.Info} Help and key bindings", lines,
+            "↑↓ PgUp/PgDn Scroll   Esc/Enter/× Close");
     }
 
     private void DrawOverlay(int screenWidth, int screenHeight, string title,
@@ -1345,18 +1345,18 @@ public sealed partial class WorkspaceView
             AddWrapped($"{name}: {text}", value);
         }
 
-        AddPair("Zeit", entry.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) ?? "(keine Zeit)");
+        AddPair("Time", entry.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture) ?? "(no time)");
         AddPair("Level", TuiStatsLines.LevelLabel(entry.Level));
-        AddPair("Quelle", $"{entry.SourceFileName}:{entry.LineNumber}");
-        AddPair("Kategorie", entry.Category);
-        AddPair("Prozess", entry.ProcessId);
+        AddPair("Source", $"{entry.SourceFileName}:{entry.LineNumber}");
+        AddPair("Category", entry.Category);
+        AddPair("Process", entry.ProcessId);
         AddPair("Thread", entry.ThreadId);
         lines.Add(new OverlayLine("", value));
-        lines.Add(new OverlayLine("MELDUNG", section));
-        AddWrapped(string.IsNullOrEmpty(entry.Message) ? "(leer)" : entry.Message, value);
+        lines.Add(new OverlayLine("MESSAGE", section));
+        AddWrapped(string.IsNullOrEmpty(entry.Message) ? "(empty)" : entry.Message, value);
         lines.Add(new OverlayLine("", value));
-        lines.Add(new OverlayLine("ROHZEILE", section));
-        AddWrapped(string.IsNullOrEmpty(entry.RawLine) ? "(leer)" : entry.RawLine, new Attribute(TuiTheme.Text, TuiTheme.PanelBg));
+        lines.Add(new OverlayLine("RAW LINE", section));
+        AddWrapped(string.IsNullOrEmpty(entry.RawLine) ? "(empty)" : entry.RawLine, new Attribute(TuiTheme.Text, TuiTheme.PanelBg));
         return lines;
     }
 
@@ -1367,9 +1367,9 @@ public sealed partial class WorkspaceView
         Attribute keyAttr = new(TuiTheme.Accent, TuiTheme.PanelBg, TextStyle.Bold);
         Attribute normal = new(TuiTheme.Text, TuiTheme.PanelBg);
 
-        lines.Add(new OverlayLine("LumeLite – Dein Spotlight auf Fehler.", section));
+        lines.Add(new OverlayLine("LumeLite – Your spotlight on errors.", section));
         foreach (string part in WrapText(
-                     "Riesige Logs: Memory-Mapped · 40-Byte-Records · 30 Mio. Einträge ≈ 1,2 GB", width))
+                     "Huge logs: memory-mapped · 40-byte records · 30M entries ≈ 1.2 GB", width))
             lines.Add(new OverlayLine(part, normal));
 
         void AddSection(string title)
@@ -1380,65 +1380,65 @@ public sealed partial class WorkspaceView
 
         void Add(string key, string description)
         {
-            string prefix = key.PadRight(18);
+            string prefix = key.PadRight(22);
             foreach (string part in WrapText(prefix + description, width))
                 lines.Add(new OverlayLine(part, normal));
         }
 
-        AddSection("Allgemein");
-        Add("Tab / Shift+Tab", "Bereich wechseln");
-        Add("Alt+1 … Alt+4", "Quellen, Protokoll, Statistik, Zeitachse");
-        Add("F10", "Menü öffnen");
-        Add("F1 oder ?", "Diese Hilfe");
-        Add("O", "Dateien öffnen oder hinzufügen");
-        Add("Strg+Q", "Anwendung beenden");
+        AddSection("General");
+        Add("Tab / Shift+Tab", "Switch pane");
+        Add("Alt+1 … Alt+4", "Sources, Log, Statistics, Timeline");
+        Add("F10", "Open menu");
+        Add("F1 or ?", "This help");
+        Add("O", "Open or add files");
+        Add("Ctrl+Q", "Quit application");
 
-        AddSection("Leerer Zustand");
-        Add("↑ / ↓, Enter", "Aktion auswählen und ausführen (Protokoll)");
-        Add("Tab, ↑ / ↓, Enter", "Dateien öffnen im Quellenbereich");
-        Add("O / Klick", "Dateidialog öffnen");
-        Add("Beispiellogs", "sample-*.* aus dem samples-Ordner laden");
-        Add("Zuletzt geöffnet", "Eintrag per Pfeil und Enter oder Klick erneut laden");
-        Add("F10", "Alle Aktionen stehen auch im Menü");
+        AddSection("Empty state");
+        Add("↑ / ↓, Enter", "Select and run an action (Log)");
+        Add("Tab, ↑ / ↓, Enter", "Open files in the Sources pane");
+        Add("O / Click", "Open file dialog");
+        Add("Sample logs", "Load sample-*.* from the samples folder");
+        Add("Recently opened", "Load an entry again with arrows and Enter or a click");
+        Add("F10", "All actions are also available in the menu");
 
-        AddSection("Quellen");
-        Add("↑ / ↓", "Quelle auswählen");
-        Add("Leertaste", "Quelle ein- oder ausblenden");
-        Add("Enter", "Nur diese Quelle zeigen / alle zeigen");
-        Add("F", "Quellenfokus setzen oder aufheben");
-        Add("L", "Datei-Live umschalten (neue Zeilen einlesen)");
-        Add("Entf", "Quelle schließen");
+        AddSection("Sources");
+        Add("↑ / ↓", "Select source");
+        Add("Space", "Show or hide source");
+        Add("Enter", "Show only this source / show all");
+        Add("F", "Set or clear source focus");
+        Add("L", "Toggle file live mode (read new lines)");
+        Add("Del", "Close source");
 
-        AddSection("Protokoll");
-        Add("↑ / ↓, PgUp / PgDn", "Zeile oder Seite bewegen");
-        Add("Home / Ende", "Anfang oder Ende");
-        Add("G", "Ans Ende springen und Auto-Scroll aktivieren");
-        Add("Enter", "Vollständige Zeile anzeigen");
-        Add("/", "Suche in den gefilterten Zeilen");
-        Add("n / N", "Nächster / vorheriger Treffer");
-        Add("f", "Textfilter bearbeiten (! schließt aus)");
-        Add("Esc", "Quellenfokus oder Suche aufheben");
+        AddSection("Log");
+        Add("↑ / ↓, PgUp / PgDn", "Move by line or page");
+        Add("Home / End", "Start or end");
+        Add("G", "Jump to the end and enable auto-scroll");
+        Add("Enter", "Show the full line");
+        Add("/", "Search the filtered lines");
+        Add("n / N", "Next / previous match");
+        Add("f", "Edit text filter (! excludes)");
+        Add("Esc", "Clear source focus or search");
 
-        AddSection("Statistik");
-        Add("↑ / ↓", "Level auswählen");
-        Add("Leertaste / Enter", "Gewähltes Level ein- oder ausblenden");
-        Add("PgUp / PgDn", "Statistik scrollen");
-        Add("Esc", "Quellenfokus aufheben");
+        AddSection("Statistics");
+        Add("↑ / ↓", "Select level");
+        Add("Space / Enter", "Show or hide the selected level");
+        Add("PgUp / PgDn", "Scroll statistics");
+        Add("Esc", "Clear source focus");
 
-        AddSection("Zeitachse");
-        Add("← / →", "Zeitcursor bewegen und zur Zeit springen");
-        Add("Shift+← / →", "Zeitbereich auswählen");
-        Add("Enter", "Zeitbereich als Filter anwenden");
-        Add("Esc", "Auswahl verwerfen, Quellenfokus oder Zeitfilter löschen");
+        AddSection("Timeline");
+        Add("← / →", "Move time cursor and jump to the time");
+        Add("Shift+← / →", "Select a time range");
+        Add("Enter", "Apply the time range as a filter");
+        Add("Esc", "Discard selection, clear source focus, or clear time filter");
 
-        AddSection("Maus");
-        Add("Klick", "Bereich fokussieren, Zeile oder Quelle auswählen");
-        Add("Doppelklick", "Logzeile im Detail öffnen");
-        Add("Mausrad", "Im Bereich unter dem Zeiger scrollen");
-        Add("Shift+Klick", "Zeitbereich in der Zeitachse auswählen");
-        Add("Fokus-Chip", "Klick in der Kopfzeile hebt den Quellenfokus auf");
-        Add("Fußzeile", "Beschriftete Befehle sind anklickbar");
-        Add("M", "Maus freigeben für Terminal-Textauswahl / wieder aktivieren");
+        AddSection("Mouse");
+        Add("Click", "Focus pane, select line or source");
+        Add("Double-click", "Open log line in Detail");
+        Add("Mouse wheel", "Scroll the pane under the pointer");
+        Add("Shift+click", "Select a time range in the Timeline");
+        Add("Focus chip", "Click in the header to clear source focus");
+        Add("Footer", "Labeled commands are clickable");
+        Add("M", "Release mouse for terminal text selection / capture again");
         return lines;
     }
 

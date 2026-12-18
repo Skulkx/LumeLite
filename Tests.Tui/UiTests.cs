@@ -29,12 +29,12 @@ public sealed class UiTests : IDisposable
 
         string screen = ui.Screens["initial"];
         Assert.Equal(30, screen.Split('\n').Length);
-        Assert.Contains("Protokoll", screen);
-        Assert.Contains("Statistik", screen);
-        Assert.Contains("Zeitachse", screen);
+        Assert.Contains("Log", screen);
+        Assert.Contains("Statistics", screen);
+        Assert.Contains("Timeline", screen);
         Assert.Contains("Timeout while connecting", screen);
         Assert.Contains("Timeout while calling api", screen);
-        Assert.Contains("Auto-Scroll aktiv", screen);
+        Assert.Contains("Auto-Scroll active", screen);
         Assert.Contains("Server started", screen);
     }
 
@@ -119,38 +119,38 @@ public sealed class UiTests : IDisposable
 
         ui.Run(120, 30);
 
-        Assert.Contains("Suche: timeout", ui.Screens["searchInput"]);
-        Assert.Contains("Suche \"timeout\" 1/2", ui.Screens["afterSearch"]);
+        Assert.Contains("Search: timeout", ui.Screens["searchInput"]);
+        Assert.Contains("Search \"timeout\" 1/2", ui.Screens["afterSearch"]);
         Assert.Equal("Timeout while connecting", ui.Notes["selectedAfterSearch"]);
-        Assert.Contains("Suche \"timeout\" 2/2", ui.Screens["afterNext"]);
-        Assert.Contains("Suche \"timeout\" 1/2", ui.Screens["afterPrevious"]);
+        Assert.Contains("Search \"timeout\" 2/2", ui.Screens["afterNext"]);
+        Assert.Contains("Search \"timeout\" 1/2", ui.Screens["afterPrevious"]);
 
         Assert.Contains("Filter \"Db\"", ui.Screens["afterFilter"]);
-        Assert.Contains("2/6 Einträge", ui.Screens["afterFilter"]);
-        Assert.Contains("Suche \"timeout\" 1/1", ui.Screens["afterFilter"]);
+        Assert.Contains("2/6 entries", ui.Screens["afterFilter"]);
+        Assert.Contains("Search \"timeout\" 1/1", ui.Screens["afterFilter"]);
         Assert.Equal("Timeout while connecting", ui.Notes["selectedAfterFilter"]);
 
-        Assert.Contains("Level an/aus", ui.Screens["statsFocused"]);
+        Assert.Contains("Level on/off", ui.Screens["statsFocused"]);
         Assert.Equal("True", ui.Notes["errorHidden"]);
-        Assert.Contains("1/6 Einträge", ui.Screens["afterErrorHidden"]);
-        Assert.Contains("Suche \"timeout\" 0 Treffer", ui.Screens["afterErrorHidden"]);
-        Assert.Contains("2/6 Einträge", ui.Screens["afterErrorShown"]);
+        Assert.Contains("1/6 entries", ui.Screens["afterErrorHidden"]);
+        Assert.Contains("Search \"timeout\" 0 matches", ui.Screens["afterErrorHidden"]);
+        Assert.Contains("2/6 entries", ui.Screens["afterErrorShown"]);
 
-        Assert.Contains("Anwenden", ui.Screens["timelineFocused"]);
-        Assert.Contains("Zeitachse · Auswahl", ui.Screens["timeSelected"]);
+        Assert.Contains("Apply", ui.Screens["timelineFocused"]);
+        Assert.Contains("Timeline · Selection", ui.Screens["timeSelected"]);
         Assert.Equal("True", ui.Notes["hasTimeFilter"]);
-        Assert.Contains("Zeitachse · Filter", ui.Screens["afterTimeFilter"]);
+        Assert.Contains("Timeline · Filter", ui.Screens["afterTimeFilter"]);
         Assert.Equal("False", ui.Notes["hasTimeFilterAfterEsc"]);
-        Assert.DoesNotContain("Zeitachse · Filter", ui.Screens["afterTimeCleared"]);
+        Assert.DoesNotContain("Timeline · Filter", ui.Screens["afterTimeCleared"]);
 
-        Assert.Contains("Maus freigegeben", ui.Screens["mouseReleased"]);
-        Assert.DoesNotContain("Maus freigegeben", ui.Screens["mouseRecaptured"]);
-        Assert.Contains("Hilfe und Tastenbelegung", ui.Screens["helpOpen"]);
-        Assert.Contains("Dateien öffnen", ui.Screens["menuOpen"]);
+        Assert.Contains("Mouse released", ui.Screens["mouseReleased"]);
+        Assert.DoesNotContain("Mouse released", ui.Screens["mouseRecaptured"]);
+        Assert.Contains("Help and key bindings", ui.Screens["helpOpen"]);
+        Assert.Contains("Open files", ui.Screens["menuOpen"]);
         Assert.Contains("Detail", ui.Screens["logsFocusedAgain"]);
-        Assert.Contains("MELDUNG", ui.Screens["detailOpen"]);
-        Assert.Contains("ROHZEILE", ui.Screens["detailOpen"]);
-        Assert.DoesNotContain("ROHZEILE", ui.Screens["detailClose"]);
+        Assert.Contains("MESSAGE", ui.Screens["detailOpen"]);
+        Assert.Contains("RAW LINE", ui.Screens["detailOpen"]);
+        Assert.DoesNotContain("RAW LINE", ui.Screens["detailClose"]);
     }
 
     [Fact]
@@ -239,17 +239,17 @@ public sealed class UiTests : IDisposable
 
         ui.Run(120, 30);
 
-        Assert.Contains("Auto-Scroll pausiert", ui.Screens["top"]);
+        Assert.Contains("Auto-Scroll paused", ui.Screens["top"]);
         Assert.Contains("Row 00", ui.Screens["top"]);
         Assert.DoesNotContain("Row 39", ui.Screens["top"]);
         Assert.Equal("False|0|0", ui.Notes["topState"]);
 
-        Assert.Contains("Auto-Scroll aktiv", ui.Screens["afterLowerG"]);
+        Assert.Contains("Auto-Scroll active", ui.Screens["afterLowerG"]);
         Assert.Contains("Row 39", ui.Screens["afterLowerG"]);
         Assert.DoesNotContain("Row 00", ui.Screens["afterLowerG"]);
         Assert.Equal("True|39|22", ui.Notes["lowerGState"]);
 
-        Assert.Contains("Auto-Scroll aktiv", ui.Screens["afterUpperG"]);
+        Assert.Contains("Auto-Scroll active", ui.Screens["afterUpperG"]);
         Assert.Contains("Row 39", ui.Screens["afterUpperG"]);
         Assert.Equal("True|39|22", ui.Notes["upperGState"]);
     }
@@ -278,16 +278,16 @@ public sealed class UiTests : IDisposable
         ui.Run(120, 30);
 
         Assert.Contains("×", ui.Screens["detail"]);
-        Assert.Contains("ROHZEILE", ui.Screens["detail"]);
-        Assert.DoesNotContain("ROHZEILE", ui.Screens["detailClosed"]);
+        Assert.Contains("RAW LINE", ui.Screens["detail"]);
+        Assert.DoesNotContain("RAW LINE", ui.Screens["detailClosed"]);
 
         Assert.Contains("×", ui.Screens["menu"]);
-        Assert.Contains("Dateien öffnen", ui.Screens["menu"]);
-        Assert.DoesNotContain("Dateien öffnen", ui.Screens["menuClosed"]);
+        Assert.Contains("Open files", ui.Screens["menu"]);
+        Assert.DoesNotContain("Open files", ui.Screens["menuClosed"]);
 
         Assert.Contains("×", ui.Screens["help"]);
-        Assert.Contains("Hilfe und Tastenbelegung", ui.Screens["help"]);
-        Assert.DoesNotContain("Hilfe und Tastenbelegung", ui.Screens["helpClosed"]);
+        Assert.Contains("Help and key bindings", ui.Screens["help"]);
+        Assert.DoesNotContain("Help and key bindings", ui.Screens["helpClosed"]);
     }
 
     [Fact]
@@ -334,23 +334,23 @@ public sealed class UiTests : IDisposable
 
         ui.Run(120, 30);
 
-        Assert.Contains("Suche:", ui.Screens["searchPrompt"]);
+        Assert.Contains("Search:", ui.Screens["searchPrompt"]);
         Assert.Equal("1|False", ui.Notes["selectedAfterClick"]);
-        Assert.Contains("MELDUNG", ui.Screens["doubleClickDetail"]);
-        Assert.Contains("ROHZEILE", ui.Screens["doubleClickDetail"]);
-        Assert.DoesNotContain("ROHZEILE", ui.Screens["logClicked"]);
+        Assert.Contains("MESSAGE", ui.Screens["doubleClickDetail"]);
+        Assert.Contains("RAW LINE", ui.Screens["doubleClickDetail"]);
+        Assert.DoesNotContain("RAW LINE", ui.Screens["logClicked"]);
 
         Assert.Equal("0", ui.Notes["countHidden"]);
-        Assert.Contains("Keine Einträge für den aktuellen Filter.", ui.Screens["sourceHidden"]);
+        Assert.Contains("No entries match the current filter.", ui.Screens["sourceHidden"]);
         Assert.Equal("6", ui.Notes["countShown"]);
         Assert.Contains("Server started", ui.Screens["sourceShown"]);
 
         Assert.Equal("True", ui.Notes["errorHidden"]);
-        Assert.Contains("4/6 Einträge", ui.Screens["errorHiddenByClick"]);
-        Assert.Contains("6/6 Einträge", ui.Screens["errorShownByClick"]);
+        Assert.Contains("4/6 entries", ui.Screens["errorHiddenByClick"]);
+        Assert.Contains("6/6 entries", ui.Screens["errorShownByClick"]);
 
-        Assert.Contains("Anwenden", ui.Screens["timelineClicked"]);
-        Assert.Contains("Zeitachse · Auswahl", ui.Screens["timelineRange"]);
+        Assert.Contains("Apply", ui.Screens["timelineClicked"]);
+        Assert.Contains("Timeline · Selection", ui.Screens["timelineRange"]);
         Assert.False(ws.FollowTail);
     }
 
@@ -383,8 +383,8 @@ public sealed class UiTests : IDisposable
         Assert.DoesNotContain("Timeout while connecting", ui.Screens["firstClosed"]);
         Assert.Contains("Unhandled exception", ui.Screens["firstClosed"]);
         Assert.Equal("0", ui.Notes["sourcesAfterSecond"]);
-        Assert.Contains("Noch keine Einträge.", ui.Screens["secondClosed"]);
-        Assert.Contains("Keine Dateien geladen", ui.Screens["secondClosed"]);
+        Assert.Contains("No entries yet.", ui.Screens["secondClosed"]);
+        Assert.Contains("No files loaded", ui.Screens["secondClosed"]);
     }
 
     [Fact]
@@ -418,7 +418,7 @@ public sealed class UiTests : IDisposable
         {
             indeterminate.Capture("pending");
             indeterminate.Run(120, 30);
-            Assert.Contains("Lädt …", indeterminate.Screens["pending"]);
+            Assert.Contains("Loading …", indeterminate.Screens["pending"]);
         }
 
         ws.ClearPendingSource();
@@ -478,12 +478,12 @@ public sealed class UiTests : IDisposable
             ui.Run(120, 30);
 
             string empty = ui.Screens["empty"];
-            Assert.Contains("Noch keine Einträge.", empty);
-            Assert.Contains("O  Dateien öffnen", empty);
-            Assert.Contains("Beispiellogs laden", empty);
-            Assert.Contains("Zuletzt geöffnet:", empty);
+            Assert.Contains("No entries yet.", empty);
+            Assert.Contains("O  Open files", empty);
+            Assert.Contains("Load sample logs", empty);
+            Assert.Contains("Recently opened:", empty);
             Assert.Contains("recent.log", empty);
-            Assert.Contains("F10 öffnet das Menü.", empty);
+            Assert.Contains("F10 opens the menu.", empty);
 
             Assert.Equal("recent.log", ui.Notes["sources"]);
             Assert.Contains("Server started", ui.Screens["recentLoaded"]);
@@ -508,8 +508,8 @@ public sealed class UiTests : IDisposable
 
         ui.Run(120, 30);
 
-        Assert.Contains("Beispiellogs laden", ui.Screens["empty"]);
-        Assert.DoesNotContain("Zuletzt geöffnet:", ui.Screens["empty"]);
+        Assert.Contains("Load sample logs", ui.Screens["empty"]);
+        Assert.DoesNotContain("Recently opened:", ui.Screens["empty"]);
         Assert.Equal("sample-demo.log", ui.Notes["sources"]);
         Assert.Contains("Unhandled exception", ui.Screens["samplesLoaded"]);
     }
@@ -565,7 +565,7 @@ public sealed class UiTests : IDisposable
         Assert.Equal("True|False|False|False", ui.Notes["initialSelection"]);
         // Quellenbereich fokussiert: dortige Aktion ist markiert, die Protokollauswahl tritt zurück.
         Assert.Equal("True|False", ui.Notes["sourcesSelection"]);
-        Assert.Contains(">O  Dateien öffnen", ui.Screens["sourcesFocused"]);
+        Assert.Contains(">O  Open files", ui.Screens["sourcesFocused"]);
 
         Assert.Equal("False|False|True", ui.Notes["recentSelection"]);
         Assert.Equal("False|True|False", ui.Notes["samplesSelection"]);
@@ -818,8 +818,8 @@ public sealed class UiTests : IDisposable
         Assert.Equal("False|timeout|True", ui.Notes["afterLogsEsc"]);
         Assert.Equal("False||True", ui.Notes["afterLogsSecondEsc"]);
         Assert.DoesNotContain("source: app.log", ui.Screens["focusCleared"]);
-        Assert.Contains("Suche \"timeout\"", ui.Screens["focusCleared"]);
-        Assert.Contains("Fokus weg", ui.Screens["timelineFocused"]);
+        Assert.Contains("Search \"timeout\"", ui.Screens["focusCleared"]);
+        Assert.Contains("Clear focus", ui.Screens["timelineFocused"]);
         Assert.Equal("False|True", ui.Notes["afterTimelineEsc"]);
         Assert.Equal("False|False", ui.Notes["afterTimelineSecondEsc"]);
         Assert.Equal("False", ui.Notes["afterStatsEsc"]);
@@ -847,10 +847,10 @@ public sealed class UiTests : IDisposable
             ui.Run(120, 30);
 
             Assert.Contains("vanished.log", ui.Screens["empty"]);
-            Assert.Contains("Zuletzt geöffnet:", ui.Screens["empty"]);
-            Assert.Contains("nicht gefunden", ui.Notes["status"]);
+            Assert.Contains("Recently opened:", ui.Screens["empty"]);
+            Assert.Contains("not found", ui.Notes["status"]);
             Assert.DoesNotContain("vanished.log", ui.Screens["removed"]);
-            Assert.DoesNotContain("Zuletzt geöffnet:", ui.Screens["removed"]);
+            Assert.DoesNotContain("Recently opened:", ui.Screens["removed"]);
         }
         finally
         {
@@ -870,10 +870,10 @@ public sealed class UiTests : IDisposable
             ui.Run(80, 24);
             string screen = ui.Screens["screen"];
             Assert.Equal(24, screen.Split('\n').Length);
-            Assert.Contains("Protokoll", screen);
-            Assert.Contains("Quellen · 1/1", screen);
-            Assert.Contains("Zeitachse", screen);
-            Assert.DoesNotContain("Statistik", screen);
+            Assert.Contains("Log", screen);
+            Assert.Contains("Sources · 1/1", screen);
+            Assert.Contains("Timeline", screen);
+            Assert.DoesNotContain("Statistics", screen);
         }
 
         using (var ui = new UiTestSession(ws))
@@ -882,16 +882,16 @@ public sealed class UiTests : IDisposable
             ui.Run(60, 15);
             string screen = ui.Screens["screen"];
             Assert.Equal(15, screen.Split('\n').Length);
-            Assert.Contains("Protokoll", screen);
-            Assert.Contains("Zeitachse", screen);
-            Assert.DoesNotContain("Quellen · 1/1", screen);
+            Assert.Contains("Log", screen);
+            Assert.Contains("Timeline", screen);
+            Assert.DoesNotContain("Sources · 1/1", screen);
         }
 
         using (var ui = new UiTestSession(ws))
         {
             ui.Capture("screen");
             ui.Run(50, 10);
-            Assert.Contains("Fenster zu klein", ui.Screens["screen"]);
+            Assert.Contains("Window too small", ui.Screens["screen"]);
         }
     }
 }

@@ -243,8 +243,8 @@ public sealed partial class WorkspaceView : View
     {
         var items = new List<EmptyStateItem>
         {
-            new("O  Dateien öffnen", () => OpenFilesRequested?.Invoke()),
-            new("Beispiellogs laden", () => Run(_workspace.LoadSampleLogsAsync())),
+            new("O  Open files", () => OpenFilesRequested?.Invoke()),
+            new("Load sample logs", () => Run(_workspace.LoadSampleLogsAsync())),
         };
         foreach (TuiRecentFile recent in _workspace.RecentFiles)
         {
@@ -402,32 +402,32 @@ public sealed partial class WorkspaceView : View
 
     private IReadOnlyList<MenuModel> BuildMenus() =>
     [
-        new MenuModel("Datei",
+        new MenuModel("File",
         [
-            new MenuItemModel("Dateien öffnen …    O", () => OpenFilesRequested?.Invoke()),
-            new MenuItemModel("Beispiellogs laden", () => Run(_workspace.LoadSampleLogsAsync())),
+            new MenuItemModel("Open files …            O", () => OpenFilesRequested?.Invoke()),
+            new MenuItemModel("Load sample logs", () => Run(_workspace.LoadSampleLogsAsync())),
             new MenuItemModel("", null, Separator: true),
-            new MenuItemModel("Beenden             ^Q", () => QuitRequested?.Invoke()),
+            new MenuItemModel("Quit                  ^Q", () => QuitRequested?.Invoke()),
         ]),
         new MenuModel("Filter",
         [
-            new MenuItemModel("Filter bearbeiten …  f", () => BeginInput(InputMode.Filter, _workspace.FilterText)),
-            new MenuItemModel("Suche bearbeiten …   /", () => BeginInput(InputMode.Search, _workspace.SearchQuery)),
-            new MenuItemModel("Quellenfokus aufheben", () => Run(_workspace.ClearSourceFocusAsync())),
+            new MenuItemModel("Edit filter …          f", () => BeginInput(InputMode.Filter, _workspace.FilterText)),
+            new MenuItemModel("Edit search …          /", () => BeginInput(InputMode.Search, _workspace.SearchQuery)),
+            new MenuItemModel("Clear source focus", () => Run(_workspace.ClearSourceFocusAsync())),
             new MenuItemModel("", null, Separator: true),
-            new MenuItemModel("Suche löschen", () => _workspace.ClearSearch()),
-            new MenuItemModel("Zeitfilter löschen", () => Run(_workspace.ClearTimeFilterAsync())),
-            new MenuItemModel("Alle Filter löschen", () => Run(_workspace.ClearAllFiltersAsync())),
+            new MenuItemModel("Clear search", () => _workspace.ClearSearch()),
+            new MenuItemModel("Clear time filter", () => Run(_workspace.ClearTimeFilterAsync())),
+            new MenuItemModel("Clear all filters", () => Run(_workspace.ClearAllFiltersAsync())),
         ]),
-        new MenuModel("Zeit",
+        new MenuModel("Time",
         [
-            new MenuItemModel("Zeitauswahl anwenden  Enter", () => Run(_workspace.ApplyTimelineSelectionAsync())),
-            new MenuItemModel("Auswahl verwerfen        Esc", () => Run(_workspace.CancelTimelineSelectionOrClearFilterAsync())),
+            new MenuItemModel("Apply time selection     Enter", () => Run(_workspace.ApplyTimelineSelectionAsync())),
+            new MenuItemModel("Discard selection        Esc", () => Run(_workspace.CancelTimelineSelectionOrClearFilterAsync())),
         ]),
-        new MenuModel("Hilfe",
+        new MenuModel("Help",
         [
-            new MenuItemModel("Hilfe und Tasten          F1", OpenHelp),
-            new MenuItemModel("Maus freigeben / aktivieren  M", () => ToggleMouseRequested?.Invoke()),
+            new MenuItemModel("Help and keys            F1", OpenHelp),
+            new MenuItemModel("Release / capture mouse  M", () => ToggleMouseRequested?.Invoke()),
         ]),
     ];
 

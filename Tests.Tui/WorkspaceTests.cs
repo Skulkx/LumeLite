@@ -247,7 +247,7 @@ public sealed class WorkspaceTests : IDisposable
         Assert.Equal(3, lines.Count(l => l.Kind == TuiStatLineKind.Message));
         Assert.Contains(lines, l => l.Kind == TuiStatLineKind.Message && l.Text == "Timeout while connecting");
         Assert.All(lines.Where(l => l.Kind == TuiStatLineKind.Level), l => Assert.True(l.IsActive));
-        Assert.Contains(lines, l => l.Kind == TuiStatLineKind.Summary && l.Text == "Gefiltert" && l.Value == "9");
+        Assert.Contains(lines, l => l.Kind == TuiStatLineKind.Summary && l.Text == "Filtered" && l.Value == "9");
     }
 
     [Fact]
@@ -292,7 +292,7 @@ public sealed class WorkspaceTests : IDisposable
 
         Assert.Single(_fixture.Workspace.Sources);
         Assert.Equal(6, _fixture.Workspace.FilteredCount);
-        Assert.Contains("nicht gefunden", _fixture.Workspace.StatusMessage);
+        Assert.Contains("not found", _fixture.Workspace.StatusMessage);
     }
 
     [Fact]
@@ -441,7 +441,7 @@ public sealed class WorkspaceTests : IDisposable
         await ws.LoadRecentFileAsync(deleted);
 
         Assert.Equal(["existing.log"], ws.RecentFiles.Select(r => r.DisplayName));
-        Assert.Contains("nicht gefunden", ws.StatusMessage);
+        Assert.Contains("not found", ws.StatusMessage);
         Assert.Empty(ws.Sources);
         Assert.Null(ws.PendingSource);
     }
@@ -556,7 +556,7 @@ public sealed class WorkspaceTests : IDisposable
 
         await ws.LoadSampleLogsAsync();
 
-        Assert.Equal("Keine Beispiellogs gefunden.", ws.StatusMessage);
+        Assert.Equal("No sample logs found.", ws.StatusMessage);
         Assert.Empty(ws.Sources);
         Assert.False(ws.IsLoading);
         Assert.Null(ws.PendingSource);
@@ -564,7 +564,7 @@ public sealed class WorkspaceTests : IDisposable
         // Auch ein leeres Verzeichnis ist kein Fehler.
         Directory.CreateDirectory(fixture.SampleDirectory);
         await ws.LoadSampleLogsAsync();
-        Assert.Equal("Keine Beispiellogs gefunden.", ws.StatusMessage);
+        Assert.Equal("No sample logs found.", ws.StatusMessage);
         Assert.Empty(ws.Sources);
 
         try { Directory.Delete(missingDirectory, recursive: true); }
@@ -699,7 +699,7 @@ public sealed class WorkspaceTests : IDisposable
         Assert.False(cardSeen);
         Assert.Null(ws.PendingSource);
         Assert.False(ws.IsLoading);
-        Assert.Contains("nicht gefunden", ws.StatusMessage);
+        Assert.Contains("not found", ws.StatusMessage);
     }
 
     [Fact]
@@ -715,7 +715,7 @@ public sealed class WorkspaceTests : IDisposable
         Assert.Null(ws.PendingSource);
         Assert.False(ws.IsLoading);
         Assert.Contains("locked.log", ws.StatusMessage);
-        Assert.DoesNotContain("geladen", ws.StatusMessage);
+        Assert.DoesNotContain("loaded", ws.StatusMessage);
         Assert.Empty(ws.Sources);
         Assert.Empty(ws.RecentFiles);
     }
@@ -792,7 +792,7 @@ public sealed class WorkspaceTests : IDisposable
         await ws.ToggleSourceFocusAsync(first);
 
         Assert.False(ws.HasSourceFocus);
-        Assert.Contains("ausgeblendet", ws.StatusMessage);
+        Assert.Contains("hidden", ws.StatusMessage);
 
         await ws.ToggleSourceFocusAsync(second);
         Assert.True(ws.HasSourceFocus);

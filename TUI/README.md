@@ -16,8 +16,8 @@ This file only keeps notes for working on the TUI code.
   plugins are loaded with `Core/Plugins/PluginLoader.cs` from `plugins/<Name>/<Name>.dll` next to
   the executable. The TUI has no metric store and no plugin toolbar; the performance counter
   recorder plugin is WPF-only.
-- Interface labels are currently German. `F1` or `?` opens the in-app key help, which is the
-  quickest way to check the current bindings while developing.
+- Interface labels are English. `F1` or `?` opens the in-app key help, which is the quickest
+  way to check the current bindings while developing.
 - Only the last five recently opened files are stored in
   `%APPDATA%\LumeLite\tui-session.json`; open files and filter state are not restored. The WPF
   session file is never touched.

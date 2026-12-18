@@ -106,7 +106,7 @@ public sealed class TuiWindow : Window
         {
             using var dialog = new OpenDialog
             {
-                Title = "Logdateien öffnen",
+                Title = "Open log files",
                 AllowsMultipleSelection = true,
                 OpenMode = OpenMode.File,
                 MustExist = true,

@@ -39,16 +39,16 @@ public static class TuiStatsLines
         if (stats == null)
         {
             lines.Add(new TuiStatLine(TuiStatLineKind.Empty,
-                workspace.IsStatsComputing ? "Statistik wird berechnet …" : "Noch keine Daten."));
+                workspace.IsStatsComputing ? "Calculating statistics…" : "No data yet."));
             return lines;
         }
 
-        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Einträge", stats.TotalEntries.ToString("N0")));
-        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Gefiltert", workspace.FilteredCount.ToString("N0")));
-        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Fehler",
+        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Entries", stats.TotalEntries.ToString("N0")));
+        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Filtered", workspace.FilteredCount.ToString("N0")));
+        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Errors",
             (stats.CriticalCount + stats.ErrorCount).ToString("N0")));
-        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Warnungen", stats.WarningCount.ToString("N0")));
-        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Zeitraum", stats.LogDurationFormatted));
+        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Warnings", stats.WarningCount.ToString("N0")));
+        lines.Add(new TuiStatLine(TuiStatLineKind.Summary, "Time span", stats.LogDurationFormatted));
 
         lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Level"));
         int[] counts =
@@ -70,7 +70,7 @@ public static class TuiStatsLines
 
         if (stats.PerSourceStats.Count > 0)
         {
-            lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Quellen"));
+            lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Sources"));
             foreach (SourceStat source in stats.PerSourceStats)
             {
                 string details = $"{source.TotalEntries:N0}";
@@ -82,14 +82,14 @@ public static class TuiStatsLines
 
         if (stats.TopCategories.Count > 0)
         {
-            lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Kategorien"));
+            lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Categories"));
             foreach (CategoryStat category in stats.TopCategories.Take(5))
                 lines.Add(new TuiStatLine(TuiStatLineKind.Category, category.Name, category.Count.ToString("N0")));
         }
 
         if (stats.TopErrors.Count > 0)
         {
-            lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Häufige Meldungen"));
+            lines.Add(new TuiStatLine(TuiStatLineKind.Header, "Frequent messages"));
             foreach (MessageStat message in stats.TopErrors.Take(5))
                 lines.Add(new TuiStatLine(TuiStatLineKind.Message, message.Message,
                     message.Count.ToString("N0"), message.Level));
