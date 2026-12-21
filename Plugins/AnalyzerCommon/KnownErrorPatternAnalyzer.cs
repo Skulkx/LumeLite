@@ -6,7 +6,7 @@ using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Erkennt bekannte Fehlermuster und schlägt Behebungen vor.
@@ -24,7 +24,7 @@ namespace LumeLite.Core.Analyzers;
 /// niemals einen Treffer verschlucken; <c>EveryAlternativeSurvivesTheByteFilter</c> nagelt das fest.
 /// </para>
 /// </summary>
-public sealed class KnownErrorPatternAnalyzer : IRecordAnalyzer
+public sealed class KnownErrorPatternAnalyzer : IGenericRecordAnalyzer
 {
     public string Name => "Known Error Patterns";
 

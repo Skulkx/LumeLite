@@ -7,8 +7,8 @@ namespace LumeLite.Core.Analyzers;
 /// Ein gezähltes Signal: die Byte-Muster, die es belegen, seine Trefferzahl, die erste
 /// Fundstelle und bis zu 50 verlinkbare Einträge.
 /// <para>
-/// Gezählt wird ungedeckelt, verlinkt werden nur die ersten 50 — dieselbe Aufteilung wie in
-/// <see cref="KnownErrorPatternAnalyzer"/>: eine Zahl im Titel, die bei 50 stehen bleibt, wäre
+/// Gezählt wird ungedeckelt, verlinkt werden nur die ersten 50 — dieselbe Aufteilung wie im
+/// <c>KnownErrorPatternAnalyzer</c>: eine Zahl im Titel, die bei 50 stehen bleibt, wäre
 /// eine Falschaussage.
 /// </para>
 /// <para>

@@ -2,7 +2,11 @@ using LumeLite.Core.Interfaces;
 using LumeLite.Core.Metrics;
 using LumeLite.Core.Plugins;
 using LumeLite.Core.Services;
+using LumeLite.Core.Storage;
+using LumeLite.Plugins.AnalyzerCommon;
+using LumeLite.Plugins.Analyzers;
 using LumeLite.Plugins.ParserCmTrace;
+using LumeLite.Plugins.ParserLogcat;
 using LumeLite.Plugins.Parsers;
 using LumeLite.Plugins.PerfCounterRecorder;
 using Xunit;
@@ -22,11 +26,13 @@ public class PluginLoaderTests
         public IServiceProvider Services { get; }
         public List<IPluginToolbarItem> ToolbarItems { get; } = new();
         public List<ILogParser> Parsers { get; } = new();
+        public List<Func<IRecordAnalyzer>> Analyzers { get; } = new();
         public List<string> Statuses { get; } = new();
         public int MetricRefreshes { get; private set; }
 
         public void AddToolbarItem(IPluginToolbarItem item) => ToolbarItems.Add(item);
         public void AddParser(ILogParser parser) => Parsers.Add(parser);
+        public void AddRecordAnalyzer(Func<IRecordAnalyzer> factory) => Analyzers.Add(factory);
         public void SetStatus(string text) => Statuses.Add(text);
         public void NotifyMetricDataChanged() => MetricRefreshes++;
 
@@ -106,6 +112,16 @@ public class PluginLoaderTests
                 Assert.Equal("parser-cm-trace", plugin.Plugin.Id);
                 Assert.Equal("1.0.0", plugin.Plugin.Version);
                 Assert.Equal("CMTrace", Assert.Single(host.Parsers).Name);
+                Assert.Equal(8, host.Analyzers.Count);
+                string[] analyzerNames = host.Analyzers.Select(factory => factory().Name).ToArray();
+                Assert.Contains("Task Sequence Failures", analyzerNames);
+                Assert.Contains("Content Delivery", analyzerNames);
+                Assert.Contains("Policy and Location Services", analyzerNames);
+                Assert.Contains("Task Sequence Stalls", analyzerNames);
+                Assert.Contains("Intune App Results", analyzerNames);
+                Assert.Contains("Intune Script Errors", analyzerNames);
+                Assert.Contains("Intune Content Delivery", analyzerNames);
+                Assert.Contains("Intune Agent Health", analyzerNames);
             }
             finally
             {
@@ -126,10 +142,124 @@ public class PluginLoaderTests
         Assert.Equal("CMTrace", Assert.Single(registry.Parsers).Name);
     }
 
-    private sealed class RegistryProvider(ParserRegistry registry) : IServiceProvider
+    [Fact]
+    public async Task RegisteredAnalyzerRunsThroughLogService()
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"mlv2-analyzer-{Guid.NewGuid():N}.log");
+        File.WriteAllText(path,
+            "2026-01-01 10:00:00 ERROR OutOfMemoryException: cannot allocate memory\n");
+        try
+        {
+            var analyzers = new AnalyzerRegistry([]);
+            var host = new PluginHost(
+                new RegistryProvider(new ParserRegistry([new UniversalTextLogParser()]), analyzers),
+                _ => { }, () => { });
+            host.AddRecordAnalyzer(() => new KnownErrorPatternAnalyzer());
+
+            using var service = new LogService(
+                new ParserRegistry([new UniversalTextLogParser()]), analyzers);
+            await service.LoadFileAsync(path);
+
+            var run = service.RunAnalysis(
+                new LogScanContext(service.Store), service.GetSources());
+
+            Assert.Contains(run.Results, r => r.AnalyzerName == "Known Error Patterns");
+        }
+        finally
+        {
+            try { File.Delete(path); } catch { /* best effort */ }
+        }
+    }
+
+    [Fact]
+    public void PluginHostRegistersAnalyzersInTheAnalyzerRegistry()
+    {
+        var analyzers = new AnalyzerRegistry([]);
+        var host = new PluginHost(new RegistryProvider(new ParserRegistry([]), analyzers), _ => { }, () => { });
+
+        host.AddRecordAnalyzer(() => new KnownErrorPatternAnalyzer());
+
+        Func<IRecordAnalyzer> factory = Assert.Single(analyzers.RecordAnalyzers);
+        Assert.IsType<KnownErrorPatternAnalyzer>(factory());
+    }
+
+    private sealed class RegistryProvider(IParserRegistry parsers, IAnalyzerRegistry? analyzers = null) : IServiceProvider
     {
         public object? GetService(Type serviceType)
-            => serviceType == typeof(IParserRegistry) ? registry : null;
+            => serviceType == typeof(IParserRegistry) ? parsers
+             : serviceType == typeof(IAnalyzerRegistry) ? analyzers
+             : null;
+    }
+
+    [Fact]
+    public void AParserPluginLoadsAndRegistersItsParsersAndAnalyzers()
+    {
+        string root = NewPluginRoot();
+        try
+        {
+            string destination = Path.Combine(root, "ParserLogcat");
+            Directory.CreateDirectory(destination);
+            string sourceDir = Path.GetDirectoryName(typeof(ParserLogcatPlugin).Assembly.Location)!;
+            foreach (string file in Directory.EnumerateFiles(sourceDir))
+            {
+                string name = Path.GetFileName(file);
+                if (name.Equals("ParserLogcat.dll", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("ParserLogcat.deps.json", StringComparison.OrdinalIgnoreCase))
+                    File.Copy(file, Path.Combine(destination, name));
+            }
+
+            var host = new TestHost();
+            var loaded = PluginLoader.LoadAll(root, host);
+            try
+            {
+                Assert.Equal("parser-logcat", Assert.Single(loaded).Plugin.Id);
+                Assert.Equal("Android Logcat", Assert.Single(host.Parsers).Name);
+                Assert.Equal(5, host.Analyzers.Count);
+                Assert.All(host.Analyzers, factory => Assert.NotNull(factory()));
+            }
+            finally
+            {
+                foreach (var plugin in loaded) plugin.Dispose();
+            }
+        }
+        finally { DeleteQuietly(root); }
+    }
+
+    [Fact]
+    public void TheCommonAnalyzerPluginLoadsAndRegistersItsAnalyzers()
+    {
+        string root = NewPluginRoot();
+        try
+        {
+            string destination = Path.Combine(root, "AnalyzerCommon");
+            Directory.CreateDirectory(destination);
+            string sourceDir = Path.GetDirectoryName(typeof(AnalyzerCommonPlugin).Assembly.Location)!;
+            foreach (string file in Directory.EnumerateFiles(sourceDir))
+            {
+                string name = Path.GetFileName(file);
+                if (name.Equals("AnalyzerCommon.dll", StringComparison.OrdinalIgnoreCase)
+                    || name.Equals("AnalyzerCommon.deps.json", StringComparison.OrdinalIgnoreCase))
+                    File.Copy(file, Path.Combine(destination, name));
+            }
+
+            var host = new TestHost();
+            var loaded = PluginLoader.LoadAll(root, host);
+            try
+            {
+                Assert.Equal("analyzers-common", Assert.Single(loaded).Plugin.Id);
+                Assert.Empty(host.Parsers);
+                Assert.Equal(3, host.Analyzers.Count);
+                var names = host.Analyzers.Select(factory => factory().Name).ToList();
+                Assert.Contains("Known Error Patterns", names);
+                Assert.Contains("Repeated Message Detection", names);
+                Assert.Contains("Log Profile", names);
+            }
+            finally
+            {
+                foreach (var plugin in loaded) plugin.Dispose();
+            }
+        }
+        finally { DeleteQuietly(root); }
     }
 
     [Fact]

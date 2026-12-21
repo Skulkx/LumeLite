@@ -1,14 +1,15 @@
 using System.Text;
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Das Profil eines Logs, unabhängig vom Format: wer schreibt am meisten, wo bricht die
 /// Zeitachse. Läuft für jede geladene Quelle, nicht nur für Logcat — deshalb erbt er bewusst
-/// nicht von <see cref="AndroidAnalyzerBase"/>.
+/// nicht von den Android-Analyzern.
 /// </summary>
 public sealed class LogProfileAnalyzer : IRecordAnalyzer
 {

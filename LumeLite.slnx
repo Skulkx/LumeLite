@@ -3,6 +3,7 @@
     <Project Path="Core/LumeLite.Core.csproj" />
   </Folder>
   <Folder Name="/Plugins/">
+    <Project Path="Plugins/AnalyzerCommon/AnalyzerCommon.csproj" />
     <Project Path="Plugins/LumeLite.Plugins.PerfCounterRecorder/LumeLite.Plugins.PerfCounterRecorder.csproj" />
     <Project Path="Plugins/ParserCmTrace/ParserCmTrace.csproj" />
     <Project Path="Plugins/ParserCsv/ParserCsv.csproj" />

@@ -25,7 +25,10 @@ memory footprint.
    filtered rows, timeline buckets and scrollbar density in one pass. `VirtualizedEntryList`
    materialises only the visible `LogEntry` rows.
 5. **Analyze and export:** Analyzers run on the record level via `LogScanContext`;
-   `ExportService` streams CSV/TXT/HTML directly from the enumeration
+   `LogService.RunAnalysis` runs all registered analyzers in one scan and then drops generic
+   pattern or repetition findings (`IGenericRecordAnalyzer`) whose linked entries are all
+   already covered by a format/domain analyzer (`ISpecificRecordAnalyzer`); uncovered generic
+   findings stay visible. `ExportService` streams CSV/TXT/HTML directly from the enumeration
    source without fully materialising the hit list.
 
 ## Components
@@ -34,10 +37,13 @@ memory footprint.
 |---|---|
 | `Core/Storage` | Memory-mapped file, block indexing, 40-byte records, global store, filter engine, time grid |
 | `Core/Services` | File/source management, search, highlights, sessions, export, statistics, filter and parser registry |
-| `Core/Analyzers` | Format-neutral analyzers (`Known Error Patterns`, `Repeated Message Detection`, `Log Profile`) and Android packages (`Stability`, `Performance`, `Security and Radio`, `Resources`, `Battery`) |
+| `Core/Analyzers` | Shared analyzer support (`SignalCounter`, `AnalyzerFinding`, `GenericFindingSuppressor`); concrete analyzers live in the plugin assemblies |
+| `Plugins/AnalyzerCommon` | Format-neutral analyzers (`Known Error Patterns`, `Repeated Message Detection`, `Log Profile`) |
+| `Plugins/ParserCmTrace` | CMTrace parser plus ConfigMgr task sequence/content/policy and Intune app/script/content/agent analyzers |
+| `Plugins/ParserLogcat` | Logcat parser plus the Android analyzer packages (`Stability`, `Performance`, `Security and Radio`, `Resources`, `Battery`) |
 | `Core/Metrics` | PDH-CSV and BLG metric sources, downsampling, series, storage and playback |
 | `Core/Plugins` | Plugin contract (`ILogViewerPlugin`, `IPluginHost`, toolbar items) and collectible `AssemblyLoadContext` loaders |
-| `Plugins/Parser*` | Eight parser plugin assemblies with the 15 log parsers; automatically deployed to `plugins/<Name>/` |
+| `Plugins/Parser*` | Eight parser plugin assemblies with the 15 log parsers; automatically deployed to `plugins/<Name>/`; format-specific analyzers live in the matching parser plugin |
 | `Plugins/...PerfCounterRecorder` | Optional plugin for live recording of Windows performance counters |
 | `WPF` | MVVM interface, panels, timeline, detail/analysis view, settings and theme switching |
 | `TUI` | Windowless workspace (`TuiWorkspace`) and Terminal.Gui view |

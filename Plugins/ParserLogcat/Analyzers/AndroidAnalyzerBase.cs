@@ -1,8 +1,9 @@
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Gemeinsame Basis der formatgebundenen Android-Analyzer.
@@ -15,7 +16,7 @@ namespace LumeLite.Core.Analyzers;
 /// Ordnung in Läufen desselben Slice kommt.
 /// </para>
 /// </summary>
-public abstract class AndroidAnalyzerBase : IRecordAnalyzer
+public abstract class AndroidAnalyzerBase : ISpecificRecordAnalyzer
 {
     public const string LogcatParserName = "Android Logcat";
 
@@ -94,15 +95,8 @@ public abstract class AndroidAnalyzerBase : IRecordAnalyzer
 
     private readonly Dictionary<int, Dictionary<string, HashSet<int>>> _prefixIdsBySlice = new();
 
-    /// <summary>Der immer gleiche Befund-Bau, damit ihn fünf Analyzer nicht fünfmal buchstabieren.</summary>
+    /// <summary>Der immer gleiche Befund-Bau, damit Analyzer ihn nicht jeweils buchstabieren.</summary>
     protected AnalysisResult Finding(string title, string description, string fix,
-                                     LogLevel severity, SignalCounter counter) => new()
-    {
-        AnalyzerName    = Name,
-        Title           = $"{title} ({counter.Count}x)",
-        Description     = $"{description} First seen {counter.FirstOccurrenceText}.",
-        SuggestedFix    = fix,
-        Severity        = severity,
-        RelatedEntryIds = counter.Ids.ToList(),
-    };
+                                     LogLevel severity, SignalCounter counter)
+        => AnalyzerFinding.FromCounter(Name, title, description, fix, severity, counter);
 }

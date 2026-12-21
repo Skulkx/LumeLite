@@ -1,4 +1,5 @@
 using LumeLite.Core.Analyzers;
+using LumeLite.Plugins.Analyzers;
 using Xunit;
 
 namespace LumeLite.Tests.Analyzers;

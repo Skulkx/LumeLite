@@ -19,6 +19,7 @@
     <!-- VirtualizedEntryList lives in the WPF project but is plain, testable logic -->
     <ProjectReference Include="..\WPF\LumeLite.WPF.csproj" />
     <!-- Recorder and parser plugins: sampler, loader and parser integration are tested here -->
+    <ProjectReference Include="..\Plugins\AnalyzerCommon\AnalyzerCommon.csproj" />
     <ProjectReference Include="..\Plugins\LumeLite.Plugins.PerfCounterRecorder\LumeLite.Plugins.PerfCounterRecorder.csproj" />
     <ProjectReference Include="..\Plugins\ParserCmTrace\ParserCmTrace.csproj" />
     <ProjectReference Include="..\Plugins\ParserCsv\ParserCsv.csproj" />

@@ -90,4 +90,7 @@ public interface IAnalyzerRegistry
     /// und je Lauf neu erzeugt werden muss.
     /// </summary>
     IReadOnlyList<Func<IRecordAnalyzer>> RecordAnalyzers { get; }
+
+    /// <summary>Registers an analyzer factory contributed by a plugin.</summary>
+    void Register(Func<IRecordAnalyzer> factory);
 }

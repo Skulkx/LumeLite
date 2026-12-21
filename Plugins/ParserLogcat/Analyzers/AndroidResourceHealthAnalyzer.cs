@@ -1,21 +1,22 @@
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Arbeitsspeicher, Speichermedium und Grafik.
 /// <para>
-/// <b>Ehrlichkeitsvorbehalt (Spec 6.6):</b> Das Referenzgerät ist gesund — der ROM- und
-/// Dateisystemzweig schlägt dort nirgends an. Das ist das korrekte Verhalten, heisst aber, dass
-/// dieser Teil ausschliesslich gegen synthetische Fixtures geprüft ist. Befunde sind deshalb als
-/// <b>Indikator</b> formuliert, nicht als Diagnose: „Speichermedium pruefen" statt „Speicher
-/// defekt". Bleibt ein Bereich ohne Treffer, meldet der Analyzer dazu nichts — Schweigen heisst
-/// unauffällig.
+/// <b>Ehrlichkeitsvorbehalt (Spec 6.6):</b> Das Referenzger├ñt ist gesund ÔÇö der ROM- und
+/// Dateisystemzweig schl├ñgt dort nirgends an. Das ist das korrekte Verhalten, heisst aber, dass
+/// dieser Teil ausschliesslich gegen synthetische Fixtures gepr├╝ft ist. Befunde sind deshalb als
+/// <b>Indikator</b> formuliert, nicht als Diagnose: ÔÇ×Speichermedium pruefen" statt ÔÇ×Speicher
+/// defekt". Bleibt ein Bereich ohne Treffer, meldet der Analyzer dazu nichts ÔÇö Schweigen heisst
+/// unauff├ñllig.
 /// </para>
 /// <para>
 /// Der Tag <c>Adreno</c> allein ist <b>kein</b> Signal: 430 solcher Zeilen im Referenzdump sind
-/// Treiber-Geschwätz über die Build-Konfiguration. Erst eine Fehlermeldung zählt.
+/// Treiber-Geschw├ñtz ├╝ber die Build-Konfiguration. Erst eine Fehlermeldung z├ñhlt.
 /// </para>
 /// </summary>
 public sealed class AndroidResourceHealthAnalyzer : AndroidAnalyzerBase
@@ -43,7 +44,7 @@ public sealed class AndroidResourceHealthAnalyzer : AndroidAnalyzerBase
         if (_gpu.TryHit(raw))     _gpu.Record(in rec, id);
 
         // Tag kswapd hat keine feste Meldungsform, ist aber fuer sich schon ein Zeichen von
-        // Speicherdruck — der Kernel-Thread laeuft nur, wenn Seiten ausgelagert werden.
+        // Speicherdruck ÔÇö der Kernel-Thread laeuft nur, wenn Seiten ausgelagert werden.
         if (TagIs(ctx, orderIndex, in rec, "kswapd")) _ram.Record(in rec, id);
     }
 

@@ -1,14 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
-using LumeLite.Core.Analyzers;
 using LumeLite.Core.Interfaces;
 using LumeLite.Core.Services;
 
 namespace LumeLite.Core.Composition;
 
 /// <summary>
-/// Core services shared by all front-ends. Log format parsers are contributed by plugin
-/// assemblies loaded from <c>plugins/</c>; WPF, TUI and PowerShell load the parser plugins
-/// they ship with.
+/// Core services shared by all front-ends. Log format parsers and record analyzers are
+/// contributed by plugin assemblies loaded from <c>plugins/</c>; WPF, TUI and PowerShell load
+/// the plugins they ship with.
 /// </summary>
 public static class LogViewerServiceCollectionExtensions
 {
@@ -16,19 +15,9 @@ public static class LogViewerServiceCollectionExtensions
     {
         services.AddSingleton<IParserRegistry>(_ => new ParserRegistry([]));
 
-        // Analyzers are factories because a record analyzer is stateful for one run.
-        services.AddSingleton<IAnalyzerRegistry>(_ => new AnalyzerRegistry(
-            [],
-            [
-                () => new KnownErrorPatternAnalyzer(),
-                () => new RepeatedMessageAnalyzer(),
-                () => new LogProfileAnalyzer(),
-                () => new AndroidStabilityAnalyzer(),
-                () => new AndroidPerformanceAnalyzer(),
-                () => new AndroidSecurityAnalyzer(),
-                () => new AndroidResourceHealthAnalyzer(),
-                () => new AndroidBatteryAnalyzer(),
-            ]));
+        // Analyzers are contributed by plugins as factories, because a record analyzer is
+        // stateful for one run and must be created fresh per run.
+        services.AddSingleton<IAnalyzerRegistry>(_ => new AnalyzerRegistry([]));
 
         services.AddSingleton<LogService>();
         services.AddSingleton<SearchService>();

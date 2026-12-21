@@ -1,4 +1,5 @@
 using LumeLite.Core.Analyzers;
+using LumeLite.Plugins.Analyzers;
 using LumeLite.Core.Metrics;
 using LumeLite.Core.Models;
 using Xunit;

@@ -1,13 +1,14 @@
 using System.Text;
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Ruckler, blockierende Aufrufe und Speicherdruck.
 /// <para>
-/// Der Ruckler-Zähler liest die Framezahl aus der Meldung aus, statt nur zu zählen: zwanzig
+/// Der Ruckler-Z├ñhler liest die Framezahl aus der Meldung aus, statt nur zu z├ñhlen: zwanzig
 /// Aussetzer von zwei Frames sind etwas anderes als ein einzelner von 149.
 /// </para>
 /// </summary>
@@ -29,7 +30,7 @@ public sealed class AndroidPerformanceAnalyzer : AndroidAnalyzerBase
 
     private int _worstJank;
 
-    /// <summary>Nur zur Umrechnung in Millisekunden für den Beschreibungstext.</summary>
+    /// <summary>Nur zur Umrechnung in Millisekunden f├╝r den Beschreibungstext.</summary>
     private const int AssumedFramesPerSecond = 60;
 
     public override void OnRecord(in LogRecord rec, ReadOnlySpan<byte> raw,
@@ -60,8 +61,8 @@ public sealed class AndroidPerformanceAnalyzer : AndroidAnalyzerBase
     }
 
     /// <summary>
-    /// Die Zahl hinter „Skipped ". Byteweise, ohne Zwischenstring — die Meldung kommt in einem
-    /// Log mit Millionen Zeilen vor. Gibt 0 zurück, wenn dort keine plausible Zahl steht.
+    /// Die Zahl hinter ÔÇ×Skipped ". Byteweise, ohne Zwischenstring ÔÇö die Meldung kommt in einem
+    /// Log mit Millionen Zeilen vor. Gibt 0 zur├╝ck, wenn dort keine plausible Zahl steht.
     /// </summary>
     private static int ParseSkippedFrames(ReadOnlySpan<byte> raw)
     {

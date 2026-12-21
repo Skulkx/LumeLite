@@ -78,21 +78,48 @@ public class ParserRegistry : IParserRegistry
 
 public class AnalyzerRegistry : IAnalyzerRegistry
 {
+    private readonly object _gate = new();
     private readonly List<ILogAnalyzer> _analyzers;
     private readonly List<Func<IRecordAnalyzer>> _recordAnalyzers;
+    private IReadOnlyList<ILogAnalyzer> _analyzerSnapshot;
+    private IReadOnlyList<Func<IRecordAnalyzer>> _recordAnalyzerSnapshot;
 
     /// <summary>
-    /// <paramref name="recordAnalyzers"/> ist optional, damit TUI, PowerShell und die Tests mit
-    /// ihrer leeren Analyzerliste unverändert weiterlaufen (Spec Abschnitt 8).
+    /// <paramref name="recordAnalyzers"/> is optional so that TUI, PowerShell and the tests with
+    /// their empty analyzer list continue to work unchanged (Spec Abschnitt 8).
     /// </summary>
     public AnalyzerRegistry(IEnumerable<ILogAnalyzer> analyzers,
                             IEnumerable<Func<IRecordAnalyzer>>? recordAnalyzers = null)
     {
         _analyzers       = analyzers.ToList();
         _recordAnalyzers = recordAnalyzers?.ToList() ?? [];
+        _analyzerSnapshot       = _analyzers.ToArray();
+        _recordAnalyzerSnapshot = _recordAnalyzers.ToArray();
     }
 
-    public IReadOnlyList<ILogAnalyzer> Analyzers => _analyzers.ToArray();
+    public IReadOnlyList<ILogAnalyzer> Analyzers
+    {
+        get
+        {
+            lock (_gate) return _analyzerSnapshot;
+        }
+    }
 
-    public IReadOnlyList<Func<IRecordAnalyzer>> RecordAnalyzers => _recordAnalyzers.ToArray();
+    public IReadOnlyList<Func<IRecordAnalyzer>> RecordAnalyzers
+    {
+        get
+        {
+            lock (_gate) return _recordAnalyzerSnapshot;
+        }
+    }
+
+    public void Register(Func<IRecordAnalyzer> factory)
+    {
+        ArgumentNullException.ThrowIfNull(factory);
+        lock (_gate)
+        {
+            _recordAnalyzers.Add(factory);
+            _recordAnalyzerSnapshot = _recordAnalyzers.ToArray();
+        }
+    }
 }

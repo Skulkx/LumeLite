@@ -1,12 +1,13 @@
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Verweigerte Berechtigungen und Funkschnittstellen.
 /// <para>
-/// Bluetooth ist hier kein Beiwerk: <c>LogcatParser</c> trägt seit jeher den Zweck „diagnosing
+/// Bluetooth ist hier kein Beiwerk: <c>LogcatParser</c> tr├ñgt seit jeher den Zweck ÔÇ×diagnosing
 /// Bluetooth HID device issues from the Android side" in seiner Beschreibung
 /// (<c>Core/Parsers/LogcatParser.cs:10</c>).
 /// </para>
@@ -59,7 +60,7 @@ public sealed class AndroidSecurityAnalyzer : AndroidAnalyzerBase
 
         if (_bluetooth.Any)
             yield return Finding("Bluetooth Activity",
-                "Lines from the Bluetooth stack. Not an error by itself — a starting point when " +
+                "Lines from the Bluetooth stack. Not an error by itself ÔÇö a starting point when " +
                 "investigating a connection to a device.",
                 "State changes and disconnects are in the linked lines.",
                 LogLevel.Info, _bluetooth);

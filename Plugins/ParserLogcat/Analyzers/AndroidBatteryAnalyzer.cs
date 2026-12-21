@@ -4,7 +4,7 @@ using LumeLite.Core.Metrics;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Akkugesundheit — der einzige Analyzer, der neben Befunden auch <b>Kurven</b> erzeugt.

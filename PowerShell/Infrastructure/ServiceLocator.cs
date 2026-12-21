@@ -11,8 +11,8 @@ public sealed record LoadedPluginInfo(string Id, string DisplayName, string Vers
 
 /// <summary>
 /// Composition root for the PowerShell host. Uses the same <c>AddLogViewerCore</c> registration
-/// as WPF and TUI (including all record analyzer factories) and loads parser plugins through the
-/// shared <see cref="PluginLoader"/> from <c>plugins/&lt;Name&gt;/&lt;Name&gt;.dll</c> next to the module.
+/// as WPF and TUI and loads parser and analyzer plugins through the shared
+/// <see cref="PluginLoader"/> from <c>plugins/&lt;Name&gt;/&lt;Name&gt;.dll</c> next to the module.
 /// </summary>
 public static class ServiceLocator
 {

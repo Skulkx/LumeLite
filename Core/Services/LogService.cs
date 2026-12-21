@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Text;
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
@@ -339,9 +340,12 @@ public class LogService : IDisposable
         ctx.Run(all, ct);
 
         // ToList() ZUERST, dann Curves lesen: Finish() ist in den meisten Analyzern ein Iterator
-        // und baut seinen Zustand erst beim Enumerieren zusammen.
-        var results = analyzers
+        // und baut seinen Zustand erst beim Enumerieren zusammen. Generische Musterbefunde für
+        // bereits fachspezifisch abgedeckte Einträge werden dabei entfernt.
+        var rawResults = analyzers
             .SelectMany(a => a.Finish())
+            .ToList();
+        var results = GenericFindingSuppressor.Filter(analyzers, rawResults)
             .OrderByDescending(r => r.Severity)
             .ToList();
 

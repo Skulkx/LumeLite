@@ -17,6 +17,12 @@ public interface IPluginHost
     /// <summary>Registers a log parser; plugins can contribute one or several parsers.</summary>
     void AddParser(ILogParser parser);
 
+    /// <summary>
+    /// Registers a record analyzer factory. Plugins can contribute one or several analyzers;
+    /// the factory is called once per analysis run so each run gets fresh state.
+    /// </summary>
+    void AddRecordAnalyzer(Func<IRecordAnalyzer> factory);
+
     /// <summary>Shows a short message in the status bar.</summary>
     void SetStatus(string text);
 

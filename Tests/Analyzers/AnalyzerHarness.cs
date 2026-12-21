@@ -54,6 +54,33 @@ internal static class AnalyzerHarness
         finally { try { File.Delete(path); } catch { /* best effort */ } }
     }
 
+    /// <summary>
+    /// Wie <see cref="Run"/>, aber mit dem CMTrace-Parser fuer alles, was am Slice-Gate
+    /// "CMTrace" haengt. <paramref name="relativePath"/> legt Dateiname und Unterordner fest,
+    /// damit die Quellklassifikation (smsts.log, CCM\Logs, IntuneManagementExtension\Logs)
+    /// mitgeprueft werden kann.
+    /// </summary>
+    public static List<AnalysisResult> RunCmTrace(IRecordAnalyzer analyzer, string content,
+                                                  string relativePath = "smsts.log")
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"mlv2-{Guid.NewGuid():N}");
+        string path = Path.Combine(root, relativePath);
+        string? directory = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(directory)) Directory.CreateDirectory(directory);
+        File.WriteAllText(path, content, new UTF8Encoding(false));
+        try
+        {
+            using var service = new LogService(
+                new ParserRegistry(new ILogParser[] { new CmTraceLogParser() }),
+                new AnalyzerRegistry([]));
+            service.LoadFileAsync(path).GetAwaiter().GetResult();
+
+            new LogScanContext(service.Store).Run([analyzer]);
+            return analyzer.Finish().ToList();
+        }
+        finally { try { Directory.Delete(root, recursive: true); } catch { /* best effort */ } }
+    }
+
     /// <summary>Baut <paramref name="count"/> Zeilen im Sekundentakt ab 10:00 Uhr.</summary>
     public static string Lines(int count, string level, Func<int, string> message,
                                int secondsApart = 1)

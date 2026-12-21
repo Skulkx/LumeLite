@@ -33,6 +33,13 @@ public sealed class PluginHost : IPluginHost
         registry.Register(parser);
     }
 
+    public void AddRecordAnalyzer(Func<IRecordAnalyzer> factory)
+    {
+        if (Services.GetService(typeof(IAnalyzerRegistry)) is not IAnalyzerRegistry registry)
+            throw new InvalidOperationException("IAnalyzerRegistry is not registered.");
+        registry.Register(factory);
+    }
+
     public void SetStatus(string text) => _setStatus(text);
 
     public void NotifyMetricDataChanged() => _metricDataChanged();

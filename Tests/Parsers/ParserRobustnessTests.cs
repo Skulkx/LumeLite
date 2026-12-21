@@ -1,5 +1,6 @@
 using System.Text;
 using LumeLite.Core.Analyzers;
+using LumeLite.Plugins.Analyzers;
 using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Services;

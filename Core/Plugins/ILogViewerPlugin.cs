@@ -5,10 +5,10 @@ namespace LumeLite.Core.Plugins;
 /// startup. The host discovers plugins by this interface, so a plugin assembly must expose
 /// exactly one public, parameterless implementation.
 /// <para>
-/// The contract is intentionally additive: today a plugin can contribute a toolbar item and
-/// use the host's services, metric refresh and status bar. Further contribution points
-/// (parsers, analyzers, panels) join <see cref="IPluginHost"/> later without breaking plugins
-/// compiled against the current surface.
+/// The contract is intentionally additive: a plugin can contribute a parser, record analyzer
+/// factories, a toolbar item and use the host's services, metric refresh and status bar.
+/// Further contribution points (panels, …) join <see cref="IPluginHost"/> later without
+/// breaking plugins compiled against the current surface.
 /// </para>
 /// </summary>
 public interface ILogViewerPlugin

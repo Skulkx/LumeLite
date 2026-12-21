@@ -9,6 +9,9 @@
   </PropertyGroup>
 
   <ItemGroup Condition="'$(IncludeParserPlugins)' == 'true'">
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\AnalyzerCommon\AnalyzerCommon.csproj">
+      <PluginName>AnalyzerCommon</PluginName>
+    </ParserPluginProject>
     <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserCmTrace\ParserCmTrace.csproj">
       <PluginName>ParserCmTrace</PluginName>
     </ParserPluginProject>

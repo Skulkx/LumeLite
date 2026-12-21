@@ -1,18 +1,19 @@
 using System.Text;
+using LumeLite.Core.Analyzers;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
-/// Abstürze, Hänger und weggeräumte Prozesse.
+/// Abst├╝rze, H├ñnger und wegger├ñumte Prozesse.
 /// <para>
-/// Jedes Signal wird über die <b>Meldungsform</b> erkannt, nicht über den Tag und nicht über ein
-/// Stichwort. Der Grund steht in den Regressionstests: Android-Dienste tragen Problemwörter im
+/// Jedes Signal wird ├╝ber die <b>Meldungsform</b> erkannt, nicht ├╝ber den Tag und nicht ├╝ber ein
+/// Stichwort. Der Grund steht in den Regressionstests: Android-Dienste tragen Problemw├Ârter im
 /// Namen (<c>PackageWatchdog</c>, <c>NativeTombstoneManagerService</c>, <c>TimedProcessReaper</c>),
 /// und Samsung protokolliert einen Watchdog-Heartbeat auf Level <c>E</c>. Ein tag- oder
-/// stichwortbasierter Zähler meldet einem kerngesunden Gerät Dutzende Ereignisse — und
-/// untergräbt damit genau das Vertrauen, das dieses Panel herstellen soll.
+/// stichwortbasierter Z├ñhler meldet einem kerngesunden Ger├ñt Dutzende Ereignisse ÔÇö und
+/// untergr├ñbt damit genau das Vertrauen, das dieses Panel herstellen soll.
 /// </para>
 /// </summary>
 public sealed class AndroidStabilityAnalyzer : AndroidAnalyzerBase
@@ -90,7 +91,7 @@ public sealed class AndroidStabilityAnalyzer : AndroidAnalyzerBase
 
         if (_watchdog.Any)
             yield return Finding("Watchdog Triggered",
-                "The system_server watchdog reported a blocked handler or killed a process — " +
+                "The system_server watchdog reported a blocked handler or killed a process ÔÇö " +
                 "a serious hang in a system service.",
                 "The handler names in the message show which service is hanging.",
                 LogLevel.Critical, _watchdog);

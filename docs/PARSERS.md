@@ -44,16 +44,43 @@ Notes on the table:
   offsets in `LogRecord`, upper three bits in `Flags`). EVTX is read via the Windows API
   and materialized before reading; it is not designed for huge binary
   files.
-- **General analyzers:** The analyzers are not part of the parser plugins; instead
-  they are registered by the application and run across all loaded sources. The
-  three general analyzers are `Known Error Patterns`, `Repeated Message Detection`
-  and `Log Profile` (the latter format-neutral) and are available for every format.
+- **General analyzers:** The three general analyzers are `Known Error Patterns`,
+  `Repeated Message Detection` and `Log Profile` (the latter format-neutral). They live in the
+  separate plugin `Plugins/AnalyzerCommon` and are loaded through `AddRecordAnalyzer`, so they
+  run across all loaded sources and are available for every format. `Known Error Patterns` and
+  `Repeated Message Detection` are generic analyzers (`IGenericRecordAnalyzer`): when every
+  entry linked by such a finding is already linked by a specific analyzer finding
+  (`ISpecificRecordAnalyzer`, including the CMTrace and Android analyzers), the generic
+  duplicate is dropped in `LogService.RunAnalysis`; findings with uncovered entries remain.
 - **Android analyzers:** The five Android packages (`Android Stability`,
   `Android Performance`, `Android Security and Radio`, `Android Resources`,
-  `Android Battery`) evaluate exclusively entries from sources whose parser is exactly
-  `Android Logcat`; in mixed sessions they ignore the other sources.
-  WPF, TUI and PowerShell register the same analyzer factories; the PowerShell binding
-  uses the same plugin loader and therefore exposes the same analyzer set.
+  `Android Battery`) ship in the `ParserLogcat` plugin and evaluate exclusively entries from
+  sources whose parser is exactly `Android Logcat`; in mixed sessions they ignore the other
+  sources. WPF, TUI and PowerShell register the same analyzer factories through the shared
+  plugin loader and therefore expose the same analyzer set.
+- **CMTrace analyzers:** analyzers in `Plugins/ParserCmTrace/Analyzers` derive from
+  `CmTraceAnalyzerBase` and only evaluate slices whose parser is exactly `CMTrace`.
+  `CmTraceLogClassifier` classifies the source path into task sequence (`smsts*.log`),
+  ConfigMgr client (`CCM\Logs`) and Intune Management Extension logs; ambiguous names such as
+  `AppEnforce.log` are resolved by directory. `ExitCodeDiagnosis` decodes process exit codes and
+  HRESULTs (MSI, Win32, WinINet, crash/NTSTATUS and Intune `0x87D1041C`) and extracts explicitly
+  named `exit code`/`error code` tokens from messages. Four analyzers run on CMTrace slices:
+  `Task Sequence Failures` (one finding per failed smsts.log with last action, first error and
+  decoded exit code), `Content Delivery` (distribution point/content, access, network, hash,
+  disk, cancelled transfer and generic download failures grouped per cause with content IDs and
+  source hosts), `Policy and Location Services` (boundary groups, distribution points,
+  management point, policy retrieval and certificate/TLS) and `Task Sequence Stalls` (gaps over
+  the configurable threshold, default 5 minutes, top 3 per log, plus a log that ends on a
+  pending reboot without continuation). Four Intune analyzers run on
+  `IntuneManagementExtension` slices: `Intune App Results` (one finding per app: install failed
+  or timed out, installed but not detected, detection failed, requirement not met; scripts run
+  in app logs only), `Intune Script Errors` (detection/requirement script syntax/cmdlet errors,
+  timeout, access denied, 32/64-bit context, non-zero exit), `Intune Content Delivery` (missing
+  content, access denied, hash mismatch, network/proxy/TLS, Delivery Optimization fallback, disk
+  space, generic `.intunewin` failures and retry loops from 3 retries; details include app ID,
+  content ID, package name and source host) and `Intune Agent Health` (not enrolled, policy
+  refresh failure, authentication/certificate, connectivity, clock skew, crash and a restart
+  loop when the IME starts 3 times within an hour).
 - **PerfMon/BLG files** (PDH-CSV and `.blg`) are not log parser targets: They
   are recognized as metric sources and read via `PdhCsvMetricReader` or `relog.exe`
   respectively.

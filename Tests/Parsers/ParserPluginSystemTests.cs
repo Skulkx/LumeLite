@@ -12,8 +12,12 @@ public class ParserPluginSystemTests
 {
     private sealed class RegistryProvider(ParserRegistry registry) : IServiceProvider
     {
+        private readonly AnalyzerRegistry _analyzers = new([]);
+
         public object? GetService(Type serviceType)
-            => serviceType == typeof(IParserRegistry) ? registry : null;
+            => serviceType == typeof(IParserRegistry) ? registry
+             : serviceType == typeof(IAnalyzerRegistry) ? _analyzers
+             : null;
     }
 
     [Fact]

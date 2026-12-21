@@ -5,7 +5,7 @@ using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Storage;
 
-namespace LumeLite.Core.Analyzers;
+namespace LumeLite.Plugins.Analyzers;
 
 /// <summary>
 /// Findet Meldungen, die auffällig oft wiederkehren (Log-Stürme, Fehlerschleifen).
@@ -17,7 +17,7 @@ namespace LumeLite.Core.Analyzers;
 /// statt bei jedem Aufruf über den Regex-Cache zu gehen.
 /// </para>
 /// </summary>
-public sealed class RepeatedMessageAnalyzer : IRecordAnalyzer
+public sealed class RepeatedMessageAnalyzer : IGenericRecordAnalyzer
 {
     public string Name => "Repeated Message Detection";
 
