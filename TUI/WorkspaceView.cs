@@ -11,6 +11,7 @@ public enum PaneFocus
     Logs,
     Stats,
     Timeline,
+    Analysis,
 }
 
 /// <summary>
@@ -31,7 +32,15 @@ public sealed partial class WorkspaceView : View
 
     private OverlayKind _overlay;
     private LogEntry? _detailEntry;
+    private TuiAnalysisFinding? _detailFinding;
     private int _overlayScroll;
+    private RightPane _rightPane = RightPane.Statistics;
+
+    private enum RightPane
+    {
+        Statistics,
+        Analysis,
+    }
 
     private bool _menuOpen;
     private int _menuIndex;
@@ -62,6 +71,7 @@ public sealed partial class WorkspaceView : View
         None,
         Detail,
         Help,
+        Finding,
     }
 
     private readonly record struct HitRegion(Rectangle Rect, Action Action, Action? DoubleClick = null);
@@ -106,14 +116,19 @@ public sealed partial class WorkspaceView : View
             OpenHelp();
             return true;
         }
+        if (plain == Key.F2)
+        {
+            ToggleRightPane();
+            return true;
+        }
         if (plain == Key.Tab)
         {
             CycleFocus(key.IsShift ? -1 : 1);
             return true;
         }
-        if (key.IsAlt && int.TryParse(plain.AsGrapheme, out int paneNumber) && paneNumber is >= 1 and <= 4)
+        if (key.IsAlt && int.TryParse(plain.AsGrapheme, out int paneNumber) && paneNumber is >= 1 and <= 5)
         {
-            FocusPane((PaneFocus)(paneNumber - 1));
+            FocusPaneByNumber(paneNumber);
             return true;
         }
         if (IsChar(plain, '/'))
@@ -151,6 +166,9 @@ public sealed partial class WorkspaceView : View
                 break;
             case PaneFocus.Timeline:
                 HandleTimelineKey(key, plain);
+                break;
+            case PaneFocus.Analysis:
+                HandleAnalysisKey(key, plain);
                 break;
         }
         return true;
@@ -281,6 +299,20 @@ public sealed partial class WorkspaceView : View
         else if (plain == Key.Esc && _workspace.HasSourceFocus)
             Run(_workspace.ClearSourceFocusAsync());
         else if (plain == Key.Esc) Run(_workspace.CancelTimelineSelectionOrClearFilterAsync());
+    }
+
+    private void HandleAnalysisKey(Key key, Key plain)
+    {
+        if (plain == Key.CursorUp) _workspace.MoveAnalysisSelection(-1);
+        else if (plain == Key.CursorDown) _workspace.MoveAnalysisSelection(1);
+        else if (plain == Key.PageUp) _workspace.MoveAnalysisSelection(-Math.Max(1, _workspace.AnalysisViewportRows - 1));
+        else if (plain == Key.PageDown) _workspace.MoveAnalysisSelection(Math.Max(1, _workspace.AnalysisViewportRows - 1));
+        else if (plain == Key.Home) _workspace.GoToAnalysisStart();
+        else if (plain == Key.End) _workspace.GoToAnalysisEnd();
+        else if (plain == Key.Enter || plain == Key.Space) OpenFindingDetail();
+        else if (IsChar(plain, 'j')) JumpToSelectedFindingEntry();
+        else if (IsChar(plain, 't')) _workspace.CycleAnalysisSeverityFilter();
+        else if (plain == Key.Esc && _workspace.HasSourceFocus) Run(_workspace.ClearSourceFocusAsync());
     }
 
     private void MoveStatSelection(int delta)
@@ -511,10 +543,32 @@ public sealed partial class WorkspaceView : View
         SetNeedsDraw();
     }
 
+    private void OpenFindingDetail()
+    {
+        if (_workspace.SelectedAnalysisFinding is not { } finding)
+        {
+            _workspace.SetStatusMessage("No analysis finding selected.");
+            return;
+        }
+        _detailFinding = finding;
+        _overlay = OverlayKind.Finding;
+        _overlayScroll = 0;
+        SetNeedsDraw();
+    }
+
+    private void JumpToSelectedFindingEntry()
+    {
+        if (!_workspace.JumpToSelectedAnalysisEntry()) return;
+        if (_overlay == OverlayKind.Finding) CloseOverlay();
+        FocusPane(PaneFocus.Logs);
+        SetNeedsDraw();
+    }
+
     private void CloseOverlay()
     {
         _overlay = OverlayKind.None;
         _detailEntry = null;
+        _detailFinding = null;
         _overlayScroll = 0;
         SetNeedsDraw();
     }
@@ -523,6 +577,11 @@ public sealed partial class WorkspaceView : View
     {
         Key plain = key.NoShift.NoCtrl.NoAlt;
         int page = Math.Max(1, Math.Max(3, Viewport.Height - 10));
+        if (_overlay == OverlayKind.Finding && IsChar(plain, 'j'))
+        {
+            JumpToSelectedFindingEntry();
+            return;
+        }
         if (plain == Key.Esc || plain == Key.Enter || IsChar(plain, 'q'))
         {
             CloseOverlay();
@@ -548,12 +607,39 @@ public sealed partial class WorkspaceView : View
         SetNeedsDraw();
     }
 
+    private void FocusPaneByNumber(int number)
+    {
+        switch (number)
+        {
+            case 1: FocusPane(PaneFocus.Sources); break;
+            case 2: FocusPane(PaneFocus.Logs); break;
+            case 3: ShowRightPane(RightPane.Statistics); break;
+            case 4: FocusPane(PaneFocus.Timeline); break;
+            case 5: ShowRightPane(RightPane.Analysis); break;
+        }
+    }
+
+    private void ToggleRightPane()
+        => ShowRightPane(_rightPane == RightPane.Statistics ? RightPane.Analysis : RightPane.Statistics);
+
+    private void ShowRightPane(RightPane pane)
+    {
+        _layout = ComputeLayout();
+        if (!_layout.ShowStats && !_layout.ShowAnalysis) return;
+
+        _rightPane = pane;
+        _focus = pane == RightPane.Analysis ? PaneFocus.Analysis : PaneFocus.Stats;
+        if (_focus == PaneFocus.Stats) EnsureStatsLevelVisible();
+        SetNeedsDraw();
+    }
+
     private void CycleFocus(int direction)
     {
         _layout = ComputeLayout();
         var panes = new List<PaneFocus> { PaneFocus.Logs };
         if (_layout.ShowSources) panes.Insert(0, PaneFocus.Sources);
         if (_layout.ShowStats) panes.Add(PaneFocus.Stats);
+        else if (_layout.ShowAnalysis) panes.Add(PaneFocus.Analysis);
         if (_layout.ShowTimeline) panes.Add(PaneFocus.Timeline);
 
         int index = panes.IndexOf(_focus);
@@ -572,6 +658,7 @@ public sealed partial class WorkspaceView : View
             PaneFocus.Logs => true,
             PaneFocus.Stats => _layout.ShowStats,
             PaneFocus.Timeline => _layout.ShowTimeline,
+            PaneFocus.Analysis => _layout.ShowAnalysis,
             _ => false,
         };
     }
@@ -598,6 +685,11 @@ public sealed partial class WorkspaceView : View
             {
                 FocusPane(PaneFocus.Stats);
                 _workspace.ScrollStats(direction * 3);
+            }
+            else if (_layout.ShowAnalysis && Contains(_layout.Analysis, point))
+            {
+                FocusPane(PaneFocus.Analysis);
+                _workspace.MoveAnalysisSelection(direction);
             }
             else if (_layout.ShowSources && Contains(_layout.Sources, point))
             {

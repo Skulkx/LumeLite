@@ -3,6 +3,7 @@ using LumeLite.Core.Composition;
 using LumeLite.Core.Interfaces;
 using LumeLite.Core.Models;
 using LumeLite.Core.Services;
+using LumeLite.Plugins.Analyzers;
 using LumeLite.Plugins.Parsers;
 using LumeLite.TUI;
 
@@ -54,6 +55,26 @@ public sealed class WorkspaceFixture : IDisposable
             new WindowsEventLogParser(),
             new UniversalTextLogParser(),
         ]));
+        services.AddSingleton<IAnalyzerRegistry>(_ => new AnalyzerRegistry(
+            [],
+            [
+                () => new KnownErrorPatternAnalyzer(),
+                () => new RepeatedMessageAnalyzer(),
+                () => new LogProfileAnalyzer(),
+                () => new AndroidStabilityAnalyzer(),
+                () => new AndroidPerformanceAnalyzer(),
+                () => new AndroidSecurityAnalyzer(),
+                () => new AndroidResourceHealthAnalyzer(),
+                () => new AndroidBatteryAnalyzer(),
+                () => new TaskSequenceFailureAnalyzer(),
+                () => new ContentDeliveryAnalyzer(),
+                () => new PolicyLocationAnalyzer(),
+                () => new TaskSequenceStallAnalyzer(),
+                () => new IntuneAppResultAnalyzer(),
+                () => new IntuneScriptAnalyzer(),
+                () => new IntuneContentDownloadAnalyzer(),
+                () => new IntuneAgentHealthAnalyzer(),
+            ]));
         services.AddSingleton(new SessionService(SessionFilePath));
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<TuiWorkspace>(sp, SampleDirectory));
         _provider = services.BuildServiceProvider();

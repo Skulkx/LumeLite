@@ -317,6 +317,12 @@
           "xunit.extensibility.core": "[2.9.3]"
         }
       },
+      "analyzercommon": {
+        "type": "Project",
+        "dependencies": {
+          "LumeLite.Core": "[1.0.0, )"
+        }
+      },
       "lumelite.core": {
         "type": "Project",
         "dependencies": {

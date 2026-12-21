@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\TUI\LumeLite.TUI.csproj" />
+    <ProjectReference Include="..\Plugins\AnalyzerCommon\AnalyzerCommon.csproj" />
     <ProjectReference Include="..\Plugins\ParserCmTrace\ParserCmTrace.csproj" />
     <ProjectReference Include="..\Plugins\ParserCsv\ParserCsv.csproj" />
     <ProjectReference Include="..\Plugins\ParserJson\ParserJson.csproj" />

@@ -101,13 +101,23 @@ public sealed class TuiWorkspace : IDisposable
     private CancellationTokenSource? _filterCts;
     private CancellationTokenSource? _searchCts;
     private CancellationTokenSource? _statsCts;
+    private CancellationTokenSource? _analysisCts;
     private CancellationTokenSource? _liveCts;
     private int _filterVersion;
     private int _searchVersion;
     private int _statsVersion;
+    private int _analysisVersion;
     private Task _filterTask = Task.CompletedTask;
     private Task _searchTask = Task.CompletedTask;
     private Task _statsTask = Task.CompletedTask;
+    private Task _analysisTask = Task.CompletedTask;
+    private List<TuiAnalysisFinding> _analysisFindings = [];
+    private List<TuiAnalysisFinding> _visibleAnalysisFindings = [];
+    private TuiAnalysisSeverityFilter _analysisSeverityFilter = TuiAnalysisSeverityFilter.All;
+    private int _selectedAnalysisIndex = -1;
+    private int _analysisScrollTop;
+    private int _analysisViewportRows = 10;
+    private bool _isAnalyzing;
     private bool _disposed;
 
     /// <summary>
@@ -147,6 +157,17 @@ public sealed class TuiWorkspace : IDisposable
     public bool IsFiltering { get; private set; }
     public bool IsSearching { get; private set; }
     public bool IsStatsComputing { get; private set; }
+    public bool IsAnalyzing => _isAnalyzing;
+    public IReadOnlyList<TuiAnalysisFinding> AnalysisFindings => _analysisFindings;
+    public IReadOnlyList<TuiAnalysisFinding> VisibleAnalysisFindings => _visibleAnalysisFindings;
+    public TuiAnalysisSeverityFilter AnalysisSeverityFilter => _analysisSeverityFilter;
+    public int SelectedAnalysisIndex => _selectedAnalysisIndex;
+    public TuiAnalysisFinding? SelectedAnalysisFinding
+        => _selectedAnalysisIndex >= 0 && _selectedAnalysisIndex < _visibleAnalysisFindings.Count
+            ? _visibleAnalysisFindings[_selectedAnalysisIndex]
+            : null;
+    public int AnalysisScrollTop => _analysisScrollTop;
+    public int AnalysisViewportRows => _analysisViewportRows;
     public bool FollowTail => _followTail;
     public int PendingNewCount => _pendingNewCount;
     public string? SelectedSourcePath => _selectedSourcePath;
@@ -1150,6 +1171,235 @@ public sealed class TuiWorkspace : IDisposable
         }
     }
 
+    // ── Analyse ────────────────────────────────────────────────────────────────────────
+
+    public void MoveAnalysisSelection(int delta)
+    {
+        if (_visibleAnalysisFindings.Count == 0) return;
+        int target = _selectedAnalysisIndex < 0
+            ? (delta >= 0 ? 0 : _visibleAnalysisFindings.Count - 1)
+            : Math.Clamp(_selectedAnalysisIndex + delta, 0, _visibleAnalysisFindings.Count - 1);
+        SelectAnalysisIndex(target);
+    }
+
+    public void SelectAnalysisIndex(int index)
+    {
+        if (_visibleAnalysisFindings.Count == 0)
+        {
+            _selectedAnalysisIndex = -1;
+            return;
+        }
+        _selectedAnalysisIndex = Math.Clamp(index, 0, _visibleAnalysisFindings.Count - 1);
+        EnsureAnalysisSelectionVisible();
+        RaiseStateChanged();
+    }
+
+    public void GoToAnalysisStart() => SelectAnalysisIndex(0);
+
+    public void GoToAnalysisEnd() => SelectAnalysisIndex(_visibleAnalysisFindings.Count - 1);
+
+    public void SetAnalysisViewportRows(int rows)
+    {
+        _analysisViewportRows = Math.Max(1, rows);
+        EnsureAnalysisSelectionVisible();
+    }
+
+    public void CycleAnalysisSeverityFilter()
+    {
+        TuiAnalysisSeverityFilter next = _analysisSeverityFilter switch
+        {
+            TuiAnalysisSeverityFilter.All => TuiAnalysisSeverityFilter.Critical,
+            TuiAnalysisSeverityFilter.Critical => TuiAnalysisSeverityFilter.Warning,
+            _ => TuiAnalysisSeverityFilter.All,
+        };
+        SetAnalysisSeverityFilter(next);
+    }
+
+    public void SetAnalysisSeverityFilter(TuiAnalysisSeverityFilter filter)
+    {
+        if (filter == _analysisSeverityFilter) return;
+        _analysisSeverityFilter = filter;
+        RebuildVisibleAnalysisFindings();
+        RaiseStateChanged();
+    }
+
+    private void EnsureAnalysisSelectionVisible()
+    {
+        int rows = Math.Max(1, _analysisViewportRows);
+        if (_selectedAnalysisIndex < 0)
+        {
+            _analysisScrollTop = 0;
+            return;
+        }
+        if (_selectedAnalysisIndex < _analysisScrollTop) _analysisScrollTop = _selectedAnalysisIndex;
+        if (_selectedAnalysisIndex >= _analysisScrollTop + rows)
+            _analysisScrollTop = _selectedAnalysisIndex - rows + 1;
+        _analysisScrollTop = Math.Clamp(_analysisScrollTop, 0,
+            Math.Max(0, _visibleAnalysisFindings.Count - rows));
+    }
+
+    private void RebuildVisibleAnalysisFindings()
+    {
+        _visibleAnalysisFindings = _analysisFindings.Where(MatchesAnalysisSeverity).ToList();
+        if (_visibleAnalysisFindings.Count == 0)
+        {
+            _selectedAnalysisIndex = -1;
+            _analysisScrollTop = 0;
+            return;
+        }
+        _selectedAnalysisIndex = _selectedAnalysisIndex < 0
+            ? 0
+            : Math.Clamp(_selectedAnalysisIndex, 0, _visibleAnalysisFindings.Count - 1);
+        EnsureAnalysisSelectionVisible();
+    }
+
+    private bool MatchesAnalysisSeverity(TuiAnalysisFinding finding) => _analysisSeverityFilter switch
+    {
+        TuiAnalysisSeverityFilter.Critical => finding.Result.Severity.IsAtLeastError(),
+        TuiAnalysisSeverityFilter.Warning => finding.Result.Severity == LogLevel.Warning,
+        _ => true,
+    };
+
+    public bool JumpToSelectedAnalysisEntry()
+    {
+        if (SelectedAnalysisFinding is not { } finding)
+        {
+            _statusMessage = "No analysis finding selected.";
+            RaiseStateChanged();
+            return false;
+        }
+        if (finding.Result.RelatedEntryIds.Count == 0)
+        {
+            _statusMessage = "This finding has no related log entries.";
+            RaiseStateChanged();
+            return false;
+        }
+
+        foreach (long id in finding.Result.RelatedEntryIds)
+        {
+            int orderIndex = _logService.Store.FindOrderIndex(id);
+            if (orderIndex < 0) continue;
+            int position = Array.BinarySearch(_result.Indices, orderIndex);
+            if (position < 0) continue;
+
+            SetSelectedPosition(position, resumeFollow: false);
+            _statusMessage = $"Jumped to related entry: {finding.Result.Title}";
+            RaiseStateChanged();
+            return true;
+        }
+
+        _statusMessage = "Related entry is outside the current filter.";
+        RaiseStateChanged();
+        return false;
+    }
+
+    public void RefreshAnalysis()
+    {
+        if (_disposed) return;
+
+        if (_logService.Store.TotalCount == 0)
+        {
+            lock (_gate)
+            {
+                _analysisCts?.Cancel();
+                _analysisCts?.Dispose();
+                _analysisCts = null;
+            }
+            _analysisVersion++;
+            _analysisFindings = [];
+            _visibleAnalysisFindings = [];
+            _selectedAnalysisIndex = -1;
+            _analysisScrollTop = 0;
+            _isAnalyzing = false;
+            _analysisTask = Task.CompletedTask;
+            RaiseStateChanged();
+            return;
+        }
+
+        IReadOnlyList<LogSource> sources = _logService.GetSources();
+        LogStore store = _logService.Store;
+        CancellationTokenSource cts;
+        lock (_gate)
+        {
+            _analysisCts?.Cancel();
+            _analysisCts?.Dispose();
+            cts = new CancellationTokenSource();
+            _analysisCts = cts;
+        }
+        int version = ++_analysisVersion;
+        _isAnalyzing = true;
+        RaiseStateChanged();
+        _analysisTask = RunAnalysisAsync(store, sources, version, cts.Token);
+    }
+
+    private async Task RunAnalysisAsync(LogStore store, IReadOnlyList<LogSource> sources,
+                                        int version, CancellationToken ct)
+    {
+        try
+        {
+            AnalysisRun run = await Task.Run(
+                () => _logService.RunAnalysis(new LogScanContext(store), sources, ct), ct)
+                .ConfigureAwait(false);
+            if (version != _analysisVersion || _disposed) return;
+
+            _analysisFindings = BuildAnalysisFindings(run.Results);
+            RebuildVisibleAnalysisFindings();
+        }
+        catch (OperationCanceledException)
+        {
+            // New sources or new lines made this analysis run obsolete.
+        }
+        catch (Exception ex)
+        {
+            if (version == _analysisVersion) _statusMessage = $"Analysis failed: {ex.Message}";
+        }
+        finally
+        {
+            if (version == _analysisVersion && !_disposed)
+            {
+                _isAnalyzing = false;
+                RaiseStateChanged();
+            }
+        }
+    }
+
+    private List<TuiAnalysisFinding> BuildAnalysisFindings(IReadOnlyList<AnalysisResult> results)
+    {
+        var findings = new List<TuiAnalysisFinding>(results.Count);
+        foreach (AnalysisResult result in results)
+        {
+            string sourceName = "General";
+            DateTime? timestamp = null;
+            if (result.RelatedEntryIds.Count > 0)
+            {
+                var sources = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (long id in result.RelatedEntryIds)
+                {
+                    try
+                    {
+                        LogEntry entry = _logService.Store.Materialize(id);
+                        if (!string.IsNullOrEmpty(entry.SourceFileName)) sources.Add(entry.SourceFileName);
+                        timestamp ??= entry.Timestamp;
+                    }
+                    catch (Exception ex) when (ex is InvalidOperationException
+                                                   or ArgumentOutOfRangeException
+                                                   or IndexOutOfRangeException)
+                    {
+                        break;
+                    }
+                }
+                sourceName = sources.Count switch
+                {
+                    0 => "Unknown source",
+                    1 => sources.First(),
+                    _ => "Multiple sources",
+                };
+            }
+            findings.Add(new TuiAnalysisFinding(result, sourceName, timestamp));
+        }
+        return findings;
+    }
+
     // ── Ereignisse und Aufräumen ────────────────────────────────────────────────────────
 
     private void OnSourcesChanged()
@@ -1158,6 +1408,7 @@ public sealed class TuiWorkspace : IDisposable
         RefreshSources();
         _ = ApplyFilterAsync();
         RefreshStatistics();
+        RefreshAnalysis();
     }
 
     private void OnLoadProgressChanged(LoadProgress progress)
@@ -1200,6 +1451,7 @@ public sealed class TuiWorkspace : IDisposable
                 await Task.Delay(150, token).ConfigureAwait(false);
                 await ApplyFilterAsync().ConfigureAwait(false);
                 RefreshStatistics();
+                RefreshAnalysis();
             }
             catch (OperationCanceledException)
             {
@@ -1247,9 +1499,11 @@ public sealed class TuiWorkspace : IDisposable
             Task filter = _filterTask;
             Task search = _searchTask;
             Task stats = _statsTask;
-            await Task.WhenAll(filter, search, stats).ConfigureAwait(false);
+            await Task.WhenAll(filter, search, stats, _analysisTask).ConfigureAwait(false);
+            Task analysis = _analysisTask;
             if (ReferenceEquals(filter, _filterTask) && ReferenceEquals(search, _searchTask)
-                && ReferenceEquals(stats, _statsTask) && !IsFiltering && !IsSearching && !IsStatsComputing)
+                && ReferenceEquals(stats, _statsTask) && ReferenceEquals(analysis, _analysisTask)
+                && !IsFiltering && !IsSearching && !IsStatsComputing && !IsAnalyzing)
                 return;
         }
     }
@@ -1273,10 +1527,12 @@ public sealed class TuiWorkspace : IDisposable
             _filterCts?.Cancel();
             _searchCts?.Cancel();
             _statsCts?.Cancel();
+            _analysisCts?.Cancel();
             _liveCts?.Cancel();
             _filterCts?.Dispose();
             _searchCts?.Dispose();
             _statsCts?.Dispose();
+            _analysisCts?.Dispose();
             _liveCts?.Dispose();
         }
     }

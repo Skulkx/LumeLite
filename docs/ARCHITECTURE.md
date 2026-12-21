@@ -46,7 +46,7 @@ memory footprint.
 | `Plugins/Parser*` | Eight parser plugin assemblies with the 15 log parsers; automatically deployed to `plugins/<Name>/`; format-specific analyzers live in the matching parser plugin |
 | `Plugins/...PerfCounterRecorder` | Optional plugin for live recording of Windows performance counters |
 | `WPF` | MVVM interface, panels, timeline, detail/analysis view, settings and theme switching |
-| `TUI` | Windowless workspace (`TuiWorkspace`) and Terminal.Gui view |
+| `TUI` | Windowless workspace (`TuiWorkspace`) and Terminal.Gui view with log, source, statistics, timeline and analysis panes |
 | `PowerShell` | Module `LumeLite.PowerShell` with cmdlets `Open-LogFile`, `Get-LogSource`, `Close-LogFile`, `Get-LogEntries`, `Search-Log`, `Get-LogStatistics`, `Get-LogAnalysis`, `Get-LogTimeline`, `Export-Log`, `Get-LogParser`, `Get-LogPlugin` on the same Core composition and plugin loader |
 
 ## Plugins
@@ -68,7 +68,10 @@ memory footprint.
   layout events without duplicating domain logic. `PanelLayoutViewModel`
   manages docked and collapsed panels.
 - **TUI:** `TuiWorkspace` contains the windowless state, `WorkspaceView`
-  draws and dispatches input. The TUI uses the same Core services and
+  draws and dispatches input. The TUI shows analysis results in a right-column pane
+  (`F2` switches between Statistics and Analysis): findings can be severity-filtered (`T`),
+  opened in a detail overlay (`Enter`) and jumped to their first visible related entry (`J`).
+  The TUI uses the same Core services and
   parser plugins as WPF, but has its own session file
   (`%APPDATA%\LumeLite\tui-session.json`).
 - **Sessions:** Settings, recently opened files, bookmarks and

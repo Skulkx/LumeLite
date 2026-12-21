@@ -73,7 +73,8 @@ public sealed class UiTestSession : IDisposable
     }
 
     public void WaitIdle(string name)
-        => Wait(name, () => !_workspace.IsFiltering && !_workspace.IsSearching && !_workspace.IsStatsComputing);
+        => Wait(name, () => !_workspace.IsFiltering && !_workspace.IsSearching
+                           && !_workspace.IsStatsComputing && !_workspace.IsAnalyzing);
 
     public void Run(int width, int height)
     {

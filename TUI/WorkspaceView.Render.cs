@@ -20,16 +20,18 @@ public sealed partial class WorkspaceView
         Rectangle Sources,
         Rectangle Logs,
         Rectangle Stats,
+        Rectangle Analysis,
         Rectangle Timeline,
         Rectangle TimelineBars,
         Rectangle TimelineLabels,
         bool ShowSources,
         bool ShowStats,
+        bool ShowAnalysis,
         bool ShowTimeline)
     {
         public static ScreenLayout Empty => new(
-            Rectangle.Empty, Rectangle.Empty, Rectangle.Empty, Rectangle.Empty,
-            Rectangle.Empty, Rectangle.Empty, false, false, false);
+            Rectangle.Empty, Rectangle.Empty, Rectangle.Empty, Rectangle.Empty, Rectangle.Empty,
+            Rectangle.Empty, Rectangle.Empty, false, false, false, false);
     }
 
     private sealed record Hint(string Key, string Label, Action? Action);
@@ -40,7 +42,10 @@ public sealed partial class WorkspaceView
         _regions.Clear();
         _layout = ComputeLayout();
         if (!_layout.ShowSources && _focus == PaneFocus.Sources) _focus = PaneFocus.Logs;
-        if (!_layout.ShowStats && _focus == PaneFocus.Stats) _focus = PaneFocus.Logs;
+        if (!_layout.ShowStats && _focus == PaneFocus.Stats)
+            _focus = _layout.ShowAnalysis ? PaneFocus.Analysis : PaneFocus.Logs;
+        if (!_layout.ShowAnalysis && _focus == PaneFocus.Analysis)
+            _focus = _layout.ShowStats ? PaneFocus.Stats : PaneFocus.Logs;
         if (!_layout.ShowTimeline && _focus == PaneFocus.Timeline) _focus = PaneFocus.Logs;
 
         int width = Viewport.Width;
@@ -63,11 +68,13 @@ public sealed partial class WorkspaceView
         DrawSourcesPane();
         DrawLogsPane();
         if (_layout.ShowStats) DrawStatsPane();
+        if (_layout.ShowAnalysis) DrawAnalysisPane();
         if (_layout.ShowTimeline) DrawTimelinePane();
         DrawCommandLine(width, height);
         DrawFooter(width, height);
         if (_menuOpen) DrawMenu(width, height);
         if (_overlay == OverlayKind.Detail) DrawDetail(width, height);
+        else if (_overlay == OverlayKind.Finding) DrawFinding(width, height);
         else if (_overlay == OverlayKind.Help) DrawHelp(width, height);
         return true;
     }
@@ -81,9 +88,11 @@ public sealed partial class WorkspaceView
         int contentY = 1;
         int contentHeight = Math.Max(1, height - 3);
         bool showSources = width >= 80;
-        bool showStats = width >= 105;
+        bool showRight = width >= 105;
+        bool showStats = showRight && _rightPane == RightPane.Statistics;
+        bool showAnalysis = showRight && _rightPane == RightPane.Analysis;
         int leftWidth = showSources ? Math.Clamp(width / 4, 22, 30) : 0;
-        int rightWidth = showStats ? Math.Clamp(width / 4, 26, 36) : 0;
+        int rightWidth = showRight ? Math.Clamp(width / 4, 26, 36) : 0;
         int centerWidth = Math.Max(1, width - leftWidth - rightWidth);
 
         bool showTimeline = contentHeight >= 9;
@@ -95,6 +104,9 @@ public sealed partial class WorkspaceView
             : Rectangle.Empty;
         var logs = new Rectangle(leftWidth, contentY, centerWidth, upperHeight);
         var stats = showStats
+            ? new Rectangle(leftWidth + centerWidth, contentY, rightWidth, upperHeight)
+            : Rectangle.Empty;
+        var analysis = showAnalysis
             ? new Rectangle(leftWidth + centerWidth, contentY, rightWidth, upperHeight)
             : Rectangle.Empty;
         var timeline = showTimeline
@@ -113,12 +125,14 @@ public sealed partial class WorkspaceView
 
         int logRows = Math.Max(1, logs.Height - 3);
         int statRows = stats.IsEmpty ? 10 : Math.Max(1, stats.Height - 2);
+        int analysisRows = analysis.IsEmpty ? 10 : Math.Max(1, analysis.Height - 3);
         _workspace.SetLogViewportRows(logRows);
         _workspace.SetStatsViewportRows(statRows);
+        _workspace.SetAnalysisViewportRows(analysisRows);
 
         return new ScreenLayout(
-            sources, logs, stats, timeline, timelineBars, timelineLabels,
-            showSources, showStats, showTimeline);
+            sources, logs, stats, analysis, timeline, timelineBars, timelineLabels,
+            showSources, showStats, showAnalysis, showTimeline);
     }
 
     // ── Kopfzeile ───────────────────────────────────────────────────────────────────────
@@ -608,8 +622,8 @@ public sealed partial class WorkspaceView
     {
         Rectangle rect = _layout.Stats;
         string title = _workspace.IsStatsComputing
-            ? $"{TuiGlyphs.Chart} Statistics · computing…"
-            : $"{TuiGlyphs.Chart} Statistics";
+            ? "Statistics · computing…"
+            : "Statistics · F2:Analysis";
         DrawBox(rect, title, _focus == PaneFocus.Stats);
         Rectangle inner = Deflate(rect);
         if (inner.Width <= 0 || inner.Height <= 0) return;
@@ -757,6 +771,118 @@ public sealed partial class WorkspaceView
         int textWidth = width - valueWidth - 1;
         if (textWidth > 0) PutClipped(x, y, text, textAttr, textWidth);
         Put(x + width - valueWidth, y, value, valueAttr);
+    }
+
+    // ── Analyse ────────────────────────────────────────────────────────────────────────
+
+    private void DrawAnalysisPane()
+    {
+        Rectangle rect = _layout.Analysis;
+        if (rect.IsEmpty) return;
+        string title = _workspace.IsAnalyzing && _workspace.AnalysisFindings.Count == 0
+            ? "Analysis · computing…"
+            : "Analysis · F2:Statistics";
+        DrawBox(rect, title, _focus == PaneFocus.Analysis);
+        Rectangle inner = Deflate(rect);
+        if (inner.Width <= 0 || inner.Height <= 0) return;
+        AddRegion(inner, () => FocusPane(PaneFocus.Analysis));
+
+        DrawAnalysisFilterRow(inner);
+        int rows = Math.Max(1, inner.Height - 1);
+        int y0 = inner.Y + 1;
+        _workspace.SetAnalysisViewportRows(rows);
+
+        if (_workspace.TotalCount == 0)
+        {
+            PutClipped(inner.X, y0, "Open a log to run analysis.", TuiTheme.MutedText, inner.Width);
+            return;
+        }
+        if (_workspace.IsAnalyzing && _workspace.AnalysisFindings.Count == 0)
+        {
+            PutClipped(inner.X, y0, "Analyzing…", TuiTheme.MutedText, inner.Width);
+            return;
+        }
+        if (_workspace.AnalysisFindings.Count == 0)
+        {
+            PutClipped(inner.X, y0,
+                $"No issues detected in {_workspace.TotalCount:N0} entries.", TuiTheme.MutedText, inner.Width);
+            return;
+        }
+        if (_workspace.VisibleAnalysisFindings.Count == 0)
+        {
+            PutClipped(inner.X, y0, "No findings match this filter.", TuiTheme.MutedText, inner.Width);
+            return;
+        }
+
+        int top = _workspace.AnalysisScrollTop;
+        int selected = _workspace.SelectedAnalysisIndex;
+        for (int slot = 0; slot < rows; slot++)
+        {
+            int index = top + slot;
+            if (index >= _workspace.VisibleAnalysisFindings.Count) break;
+            TuiAnalysisFinding finding = _workspace.VisibleAnalysisFindings[index];
+            int y = y0 + slot;
+            bool selectedRow = index == selected;
+            bool focused = _focus == PaneFocus.Analysis;
+            Color bg = selectedRow
+                ? (focused ? TuiTheme.SelectBg : TuiTheme.SelectDimBg)
+                : TuiTheme.PanelBg;
+            Fill(inner.X, y, inner.Width, bg);
+
+            Color severityColor = TuiTheme.LevelColor(finding.Result.Severity);
+            Put(inner.X, y, TuiGlyphs.Circle, new Attribute(severityColor, bg, TextStyle.Bold));
+            Attribute textAttr = new(TuiTheme.Text, bg,
+                selectedRow && focused ? TextStyle.Bold : TextStyle.None);
+            PutClipped(inner.X + 2, y, finding.Result.Title, textAttr, inner.Width - 2);
+
+            int captured = index;
+            int capturedY = y;
+            AddRegion(new Rectangle(inner.X, capturedY, inner.Width, 1),
+                () => { FocusPane(PaneFocus.Analysis); _workspace.SelectAnalysisIndex(captured); },
+                () =>
+                {
+                    FocusPane(PaneFocus.Analysis);
+                    _workspace.SelectAnalysisIndex(captured);
+                    OpenFindingDetail();
+                });
+        }
+    }
+
+    private void DrawAnalysisFilterRow(Rectangle inner)
+    {
+        int x = inner.X;
+        int y = inner.Y;
+        TuiAnalysisSeverityFilter current = _workspace.AnalysisSeverityFilter;
+        foreach (TuiAnalysisSeverityFilter filter in
+                 new[]
+                 {
+                     TuiAnalysisSeverityFilter.All,
+                     TuiAnalysisSeverityFilter.Critical,
+                     TuiAnalysisSeverityFilter.Warning,
+                 })
+        {
+            string label = filter switch
+            {
+                TuiAnalysisSeverityFilter.Critical => "Critical",
+                TuiAnalysisSeverityFilter.Warning => "Warning",
+                _ => "All",
+            };
+            int width = Columns(label);
+            Attribute attr = filter == current ? TuiTheme.AccentText : TuiTheme.MutedText;
+            Put(x, y, label, attr);
+            TuiAnalysisSeverityFilter captured = filter;
+            AddRegion(new Rectangle(x, y, width, 1), () =>
+            {
+                FocusPane(PaneFocus.Analysis);
+                _workspace.SetAnalysisSeverityFilter(captured);
+            });
+            x += width;
+            if (filter != TuiAnalysisSeverityFilter.Warning)
+            {
+                Put(x, y, " · ", TuiTheme.DimText);
+                x += 3;
+            }
+        }
     }
 
     // ── Zeitachse ───────────────────────────────────────────────────────────────────────
@@ -1116,6 +1242,7 @@ public sealed partial class WorkspaceView
             if (_workspace.IsFiltering) activity.Add("Filtering…");
             if (_workspace.IsSearching) activity.Add("Searching…");
             if (_workspace.IsStatsComputing && _workspace.Statistics == null) activity.Add("Computing statistics…");
+            if (_workspace.IsAnalyzing) activity.Add("Analyzing…");
             left = activity.Count > 0
                 ? string.Join(" · ", activity) + (_workspace.StatusMessage.Length > 0 ? "  ·  " + _workspace.StatusMessage : "")
                 : _workspace.StatusMessage;
@@ -1212,6 +1339,14 @@ public sealed partial class WorkspaceView
                 hints.Add(new Hint("↑↓", "Level", null));
                 hints.Add(new Hint("Space", "Level on/off", () => Run(_workspace.ToggleSelectedLevelAsync())));
                 hints.Add(new Hint("PgUp/PgDn", "Scroll", null));
+                hints.Add(new Hint("F2", "Analysis", ToggleRightPane));
+                break;
+            case PaneFocus.Analysis:
+                hints.Add(new Hint("↑↓", "Finding", null));
+                hints.Add(new Hint("Enter", "Detail", OpenFindingDetail));
+                hints.Add(new Hint("J", "Jump", () => JumpToSelectedFindingEntry()));
+                hints.Add(new Hint("T", "Filter", () => _workspace.CycleAnalysisSeverityFilter()));
+                hints.Add(new Hint("F2", "Stats", ToggleRightPane));
                 break;
             case PaneFocus.Timeline:
                 hints.Add(new Hint("←→", "Time", null));
@@ -1290,6 +1425,19 @@ public sealed partial class WorkspaceView
             lines, "↑↓ PgUp/PgDn Scroll   Esc/Enter/× Close");
     }
 
+    private void DrawFinding(int width, int height)
+    {
+        if (_detailFinding is not { } finding)
+        {
+            CloseOverlay();
+            return;
+        }
+        int overlayWidth = Math.Clamp(width - 6, 30, Math.Min(110, width - 2));
+        List<OverlayLine> lines = BuildFindingLines(finding, Math.Max(10, overlayWidth - 2));
+        DrawOverlay(width, height, $"Finding · {finding.Result.AnalyzerName}", lines,
+            "↑↓ PgUp/PgDn Scroll   J Jump to entry   Esc/Enter/× Close");
+    }
+
     private void DrawHelp(int width, int height)
     {
         int overlayWidth = Math.Clamp(width - 6, 34, Math.Min(100, width - 2));
@@ -1360,6 +1508,57 @@ public sealed partial class WorkspaceView
         return lines;
     }
 
+    private static List<OverlayLine> BuildFindingLines(TuiAnalysisFinding finding, int width)
+    {
+        var lines = new List<OverlayLine>();
+        Attribute normal = new(TuiTheme.Text, TuiTheme.PanelBg);
+        Attribute muted = new(TuiTheme.Muted, TuiTheme.PanelBg);
+        Attribute section = new(TuiTheme.Accent, TuiTheme.PanelBg, TextStyle.Bold);
+        Attribute fixAttr = new(TuiTheme.Live, TuiTheme.PanelBg);
+
+        void AddWrapped(string text, Attribute attr)
+        {
+            foreach (string part in WrapText(text, width))
+                lines.Add(new OverlayLine(part, attr));
+        }
+
+        void AddSection(string title)
+        {
+            lines.Add(new OverlayLine("", normal));
+            lines.Add(new OverlayLine(title, section));
+        }
+
+        void AddPair(string name, string? text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return;
+            AddWrapped($"{name}: {text}", normal);
+        }
+
+        AnalysisResult result = finding.Result;
+        AddWrapped(result.Title, new Attribute(TuiTheme.LevelColor(result.Severity),
+            TuiTheme.PanelBg, TextStyle.Bold));
+        lines.Add(new OverlayLine("", normal));
+        AddPair("Severity", TuiStatsLines.LevelLabel(result.Severity));
+        AddPair("Analyzer", result.AnalyzerName);
+        AddPair("Source", finding.SourceName);
+        AddPair("Time", finding.Timestamp?.ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture));
+        AddPair("Related entries", result.RelatedEntryIds.Count.ToString("N0", CultureInfo.InvariantCulture));
+
+        AddSection("DESCRIPTION");
+        AddWrapped(string.IsNullOrWhiteSpace(result.Description) ? "(none)" : result.Description, normal);
+        if (!string.IsNullOrWhiteSpace(result.SuggestedFix))
+        {
+            AddSection("SUGGESTED FIX");
+            AddWrapped(result.SuggestedFix, fixAttr);
+        }
+        if (result.RelatedEntryIds.Count > 0)
+        {
+            lines.Add(new OverlayLine("", normal));
+            AddWrapped("Press J to jump to the first visible related log entry.", muted);
+        }
+        return lines;
+    }
+
     private static List<OverlayLine> BuildHelpLines(int width)
     {
         var lines = new List<OverlayLine>();
@@ -1387,7 +1586,8 @@ public sealed partial class WorkspaceView
 
         AddSection("General");
         Add("Tab / Shift+Tab", "Switch pane");
-        Add("Alt+1 … Alt+4", "Sources, Log, Statistics, Timeline");
+        Add("Alt+1 … Alt+5", "Sources, Log, Statistics, Timeline, Analysis");
+        Add("F2", "Switch right pane (Statistics / Analysis)");
         Add("F10", "Open menu");
         Add("F1 or ?", "This help");
         Add("O", "Open or add files");
@@ -1423,6 +1623,14 @@ public sealed partial class WorkspaceView
         Add("↑ / ↓", "Select level");
         Add("Space / Enter", "Show or hide the selected level");
         Add("PgUp / PgDn", "Scroll statistics");
+        Add("Esc", "Clear source focus");
+
+        AddSection("Analysis");
+        Add("↑ / ↓, PgUp / PgDn", "Select finding");
+        Add("Home / End", "First / last finding");
+        Add("T", "Cycle severity filter (All, Critical, Warning)");
+        Add("Enter / Space", "Show finding details");
+        Add("J", "Jump to related log entry");
         Add("Esc", "Clear source focus");
 
         AddSection("Timeline");
