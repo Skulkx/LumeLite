@@ -33,6 +33,7 @@ public class ParserPluginSystemTests
                 typeof(UniversalTextLogParser).Assembly,
                 typeof(JsonLinesParser).Assembly,
                 typeof(CsvAutoParser).Assembly,
+                typeof(GodotLogParser).Assembly,
                 typeof(W3cExtendedLogParser).Assembly,
                 typeof(SyslogParser).Assembly,
                 typeof(EvtxLogParser).Assembly,
@@ -56,9 +57,10 @@ public class ParserPluginSystemTests
             {
                 Assert.Equal(assemblies.Length, loaded.Count);
                 string[] names = registry.Parsers.Select(p => p.Name).OrderBy(n => n).ToArray();
-                Assert.Equal(15, names.Length);
+                Assert.Equal(16, names.Length);
                 Assert.Contains("CMTrace", names);
                 Assert.Contains("Android Logcat", names);
+                Assert.Contains("Godot Engine", names);
                 Assert.Contains("Universal Text", names);
                 Assert.Equal("Universal Text", registry.Parsers[^1].Name);
             }
@@ -108,7 +110,7 @@ public class ParserPluginSystemTests
         Assert.All(
             new ILogParser[]
             {
-                new CmTraceLogParser(), new LogcatParser(), new JsonLinesParser(),
+                new CmTraceLogParser(), new GodotLogParser(), new LogcatParser(), new JsonLinesParser(),
                 new CsvAutoParser(), new W3cExtendedLogParser(), new SyslogParser(),
                 new EvtxLogParser(),
             },

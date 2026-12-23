@@ -10,6 +10,7 @@
     <Project Path="Plugins/ParserJson/ParserJson.csproj" />
     <Project Path="Plugins/ParserLinuxLogs/ParserLinuxLogs.csproj" />
     <Project Path="Plugins/ParserLogcat/ParserLogcat.csproj" />
+    <Project Path="Plugins/ParserGodot/ParserGodot.csproj" />
     <Project Path="Plugins/ParserUniversalText/ParserUniversalText.csproj" />
     <Project Path="Plugins/ParserWeb/ParserWeb.csproj" />
     <Project Path="Plugins/ParserWindowsLogs/ParserWindowsLogs.csproj" />

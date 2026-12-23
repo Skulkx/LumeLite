@@ -30,6 +30,22 @@ internal static class AnalyzerHarness
         finally { try { File.Delete(path); } catch { /* best effort */ } }
     }
 
+    public static List<AnalysisResult> RunGodot(IRecordAnalyzer analyzer, string content)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"mlv2-{Guid.NewGuid():N}.log");
+        File.WriteAllText(path, content, new UTF8Encoding(false));
+        try
+        {
+            using var service = new LogService(
+                new ParserRegistry(new ILogParser[] { new GodotLogParser() }),
+                new AnalyzerRegistry([]));
+            service.LoadFileAsync(path).GetAwaiter().GetResult();
+            new LogScanContext(service.Store).Run([analyzer]);
+            return analyzer.Finish().ToList();
+        }
+        finally { try { File.Delete(path); } catch { /* best effort */ } }
+    }
+
     /// <summary>
     /// Wie <see cref="Run"/>, aber mit LogcatParser — fuer alles, was am Slice-Gate
     /// "Android Logcat" haengt. Die Aenderungszeit wird fest gesetzt, weil LogcatParser.ForFile

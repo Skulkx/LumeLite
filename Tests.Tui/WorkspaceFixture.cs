@@ -47,6 +47,7 @@ public sealed class WorkspaceFixture : IDisposable
             new CombinedLogFormatParser(),
             new Log4NetParser(),
             new CsvAutoParser(),
+            new GodotLogParser(),
             new LogcatParser(),
             new SqlServerLogParser(),
             new CmTraceLogParser(),
@@ -74,6 +75,9 @@ public sealed class WorkspaceFixture : IDisposable
                 () => new IntuneScriptAnalyzer(),
                 () => new IntuneContentDownloadAnalyzer(),
                 () => new IntuneAgentHealthAnalyzer(),
+                () => new GodotScriptAnalyzer(),
+                () => new GodotRuntimeAnalyzer(),
+                () => new GodotPerformanceAnalyzer(),
             ]));
         services.AddSingleton(new SessionService(SessionFilePath));
         services.AddSingleton(sp => ActivatorUtilities.CreateInstance<TuiWorkspace>(sp, SampleDirectory));

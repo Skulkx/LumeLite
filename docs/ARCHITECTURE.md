@@ -13,7 +13,7 @@ memory footprint.
    invalid UTF-8 falls back to Latin-1.
 2. **Index:** `SliceIndexer` splits the bytes into blocks at record boundaries (maximum
    1 GB per block) and parses them in parallel. Span parsers (`CmTrace`, `Logcat`,
-   `Universal Text`) read directly from the byte span and allocate no string per
+   `Universal Text`, `Godot`) read directly from the byte span and allocate no string per
    line; legacy parsers are attached via `LegacyParserAdapter`.
 3. **Record storage:** `LogFileSlice` holds a fixed 40-byte record per entry
    (`LogRecord`, verified by `RecordIsExactly40Bytes`) with offsets into the
@@ -41,9 +41,10 @@ memory footprint.
 | `Plugins/AnalyzerCommon` | Format-neutral analyzers (`Known Error Patterns`, `Repeated Message Detection`, `Log Profile`) |
 | `Plugins/ParserCmTrace` | CMTrace parser plus ConfigMgr task sequence/content/policy and Intune app/script/content/agent analyzers |
 | `Plugins/ParserLogcat` | Logcat parser plus the Android analyzer packages (`Stability`, `Performance`, `Security and Radio`, `Resources`, `Battery`) |
+| `Plugins/ParserGodot` | Godot Engine parser plus the format-bound analyzers (`Script`, `Runtime`, `Performance`) and FPS/GPU/benchmark metric curves |
 | `Core/Metrics` | PDH-CSV and BLG metric sources, downsampling, series, storage and playback |
 | `Core/Plugins` | Plugin contract (`ILogViewerPlugin`, `IPluginHost`, toolbar items) and collectible `AssemblyLoadContext` loaders |
-| `Plugins/Parser*` | Eight parser plugin assemblies with the 15 log parsers; automatically deployed to `plugins/<Name>/`; format-specific analyzers live in the matching parser plugin |
+| `Plugins/Parser*` | Nine parser plugin assemblies with the 16 log parsers; automatically deployed to `plugins/<Name>/`; format-specific analyzers live in the matching parser plugin |
 | `Plugins/...PerfCounterRecorder` | Optional plugin for live recording of Windows performance counters |
 | `WPF` | MVVM interface, panels, timeline, detail/analysis view, settings and theme switching |
 | `TUI` | Windowless workspace (`TuiWorkspace`) and Terminal.Gui view with log, source, statistics, timeline and analysis panes |

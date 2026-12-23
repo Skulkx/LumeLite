@@ -143,6 +143,12 @@
           "LumeLite.Core": "[1.0.0, )"
         }
       },
+      "parsergodot": {
+        "type": "Project",
+        "dependencies": {
+          "LumeLite.Core": "[1.0.0, )"
+        }
+      },
       "parserjson": {
         "type": "Project",
         "dependencies": {

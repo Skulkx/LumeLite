@@ -42,16 +42,17 @@ including the light theme, are in the [workspace tour](https://github.com/Skulkx
 ### Supported formats
 
 EVTX, ETW-CSV, Docker-JSON, JSON Lines, W3C Extended Log, Combined Log Format,
-Log4Net, CSV auto-detection, Android Logcat, SQL Server ERRORLOG, CMTrace,
-Syslog, Journald, Windows Event Log (text) and a universal text fallback.
+Log4Net, CSV auto-detection, Android Logcat, Godot Engine, SQL Server ERRORLOG,
+CMTrace, Syslog, Journald, Windows Event Log (text) and a universal text fallback.
 PDH-CSV and `.blg` are recognized as metric sources.
 
-The parsers are loaded as plugins. The eight parser plugins at a glance:
+The parsers are loaded as plugins. The nine parser plugins at a glance:
 
 | Plugin | Parser | Large files | General analyzers | Android analyzers |
 |---|---|---|---|---|
 | `ParserCmTrace` | CMTrace | ✅ | ✅ | ❌ |
 | `ParserCsv` | ETW-CSV, CSV auto-detection | ✅ | ✅ | ❌ |
+| `ParserGodot` | Godot Engine (errors, stack traces, FPS/GPU/benchmarks) | ✅ | ✅ | ❌ |
 | `ParserJson` | Docker-JSON, JSON Lines | ✅ | ✅ | ❌ |
 | `ParserLinuxLogs` | Syslog, Journald | ✅ | ✅ | ❌ |
 | `ParserLogcat` | Android Logcat | ✅ | ✅ | ✅ |
@@ -59,6 +60,10 @@ The parsers are loaded as plugins. The eight parser plugins at a glance:
 | `ParserWeb` | W3C Extended Log, Combined Log Format, Log4Net | ✅ | ✅ | ❌ |
 | `ParserWindowsLogs` | EVTX | ❌ | ✅ | ❌ |
 | `ParserWindowsLogs` | SQL Server ERRORLOG, Windows Event Log (text) | ✅ | ✅ | ❌ |
+
+Godot Engine brings its own analyzers (`Godot Script`, `Godot Runtime`,
+`Godot Performance`) in `ParserGodot`; they evaluate only Godot Engine sources and cover
+script/shader errors, crashes, resource leaks, missing resources and FPS/GPU/benchmark metrics.
 
 ✅ = supported, ❌ = not supported. Large files: text formats are supported up to 32 GB
 per individual file; EVTX is read via the Windows API and is not designed for

@@ -18,6 +18,9 @@
     <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserCsv\ParserCsv.csproj">
       <PluginName>ParserCsv</PluginName>
     </ParserPluginProject>
+    <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserGodot\ParserGodot.csproj">
+      <PluginName>ParserGodot</PluginName>
+    </ParserPluginProject>
     <ParserPluginProject Include="$(MSBuildThisFileDirectory)..\Plugins\ParserJson\ParserJson.csproj">
       <PluginName>ParserJson</PluginName>
     </ParserPluginProject>

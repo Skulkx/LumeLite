@@ -20,6 +20,7 @@ public class ParserRobustnessTests
     private static ISpanLogParser[] SpanParsers() =>
     [
         new CmTraceLogParser(),
+        new GodotLogParser(),
         new LogcatParser(new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Local)),
         new UniversalTextLogParser(),
     ];
@@ -169,6 +170,9 @@ public class ParserRobustnessTests
             new AndroidResourceHealthAnalyzer(),
             new AndroidBatteryAnalyzer(),
             new AndroidSecurityAnalyzer(),
+            new GodotScriptAnalyzer(),
+            new GodotRuntimeAnalyzer(),
+            new GodotPerformanceAnalyzer(),
         ];
 
         var inputs = Corpus().Where(c => c.Label is

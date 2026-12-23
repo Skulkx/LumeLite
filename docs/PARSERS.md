@@ -17,6 +17,7 @@ a file fails with a clear error message if no other parser matches.
 | `ParserWeb` | Log4j/Log4net/NLog | Standard layouts of Log4j, Log4net, NLog | `.log`, `.txt`, `.out` | strict layout pattern | 700 | Legacy adapter | ✅ | ✅ | ❌ |
 | `ParserCsv` | CSV Auto-Detect | generic CSV with automatic column detection | `.csv` | header with time/level/message columns | 650 | Legacy adapter | ✅ | ✅ | ❌ |
 | `ParserLogcat` | Android Logcat | Android Logcat (`threadtime` and `brief`) | `.log`, `.txt`, `.logcat` | Threadtime/brief line pattern | 600 | Span/record path | ✅ | ✅ | ✅ |
+| `ParserGodot` | Godot Engine | Godot 3.x/4.x logs (errors, stack traces, metrics, benchmarks) | `.log`, `.txt`, `.out` | `Godot Engine v` banner, Godot error+`at:` pair, FPS/GPU/benchmark lines | 560 | Span/record path | ✅ | ✅ | ❌ |
 | `ParserWindowsLogs` | SQL Server Error Log | Microsoft SQL Server `ERRORLOG` | `.log`, `.txt`, no extension | SQL ERRORLOG line pattern | 550 | Legacy adapter | ✅ | ✅ | ❌ |
 | `ParserCmTrace` | CMTrace | Microsoft ConfigMgr / SCCM CMTrace | `.log`, `.lo_` | `<![LOG[…]]LOG]!>` structure, multiline | 500 | Span/record path | ✅ | ✅ | ❌ |
 | `ParserLinuxLogs` | Syslog | Linux/Unix syslog | `.log`, no extension | Syslog line pattern | 450 | Legacy adapter | ✅ | ✅ | ❌ |
@@ -81,13 +82,22 @@ Notes on the table:
   content ID, package name and source host) and `Intune Agent Health` (not enrolled, policy
   refresh failure, authentication/certificate, connectivity, clock skew, crash and a restart
   loop when the IME starts 3 times within an hour).
+- **Godot Engine analyzers:** `ParserGodot` ships three format-bound analyzers that evaluate
+  only sources whose parser is exactly `Godot Engine`:
+  `Godot Script` (GDScript parse errors, runtime script errors, shader errors and script
+  warnings with extracted `res://` locations), `Godot Runtime` (crashes with C++/GDScript
+  backtraces, object/RID leaks at exit, missing resources and other engine errors/warnings)
+  and `Godot Performance` (FPS lines, GPU profile blocks and startup/`--benchmark` reports,
+  including findings and optional curves). Godot logs carry no timestamps of their own;
+  performance curves are built only when a wrapper prepends ISO timestamps, while findings
+  always summarize the metrics.
 - **PerfMon/BLG files** (PDH-CSV and `.blg`) are not log parser targets: They
   are recognized as metric sources and read via `PdhCsvMetricReader` or `relog.exe`
   respectively.
 
 ## Format families in detail
 
-### CMTrace and Universal Text (span path)
+### CMTrace, Godot and Universal Text (span path)
 
 - **CMTrace** processes multiline `<![LOG[…]]LOG]!>` entries as one record.
   `time`/`date` including time offset, `component`, `type`, `thread` and
@@ -98,6 +108,14 @@ Notes on the table:
   it from the file modification time; `time`, `pid`, `tid`, `level` and `tag` end up in
   the fields, the message remains preserved as a byte span. The parser also accepts
   the buffer separators used by Samsung/Android as separate raw lines.
+- **Godot Engine** reads `Godot Engine v…` banners, `ERROR:`/`WARNING:`/`SCRIPT ERROR:`/
+  `SHADER ERROR:`/`USER ERROR:`/`USER WARNING:` diagnostics, indented `at: function
+  (file:line)` lines and GDScript/C# backtraces. An error/warning with its
+  continuation lines is one multiline record; crash blocks (`handle_crash: Program crashed
+  with signal …` and their backtraces) as well as `GPU PROFILE (total …ms):` and
+  `STARTUP BENCHMARK:`/`BENCHMARK:` blocks are grouped the same way. `Project FPS:` and
+  `Editor FPS:` lines are kept as individual records. Optional wrapper timestamps
+  (`YYYY-MM-DD HH:mm:ss[.fff][Z|±HH:MM]` or bracketed) are parsed to UTC for all lines.
 - **Universal Text** is the fallback for unknown text formats. It detects common
   timestamp and level patterns in the line and returns an `Unknown` record with raw text
   for unrecognized lines instead of aborting.

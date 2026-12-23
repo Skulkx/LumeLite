@@ -21,6 +21,7 @@
     <ProjectReference Include="..\Plugins\AnalyzerCommon\AnalyzerCommon.csproj" />
     <ProjectReference Include="..\Plugins\ParserCmTrace\ParserCmTrace.csproj" />
     <ProjectReference Include="..\Plugins\ParserCsv\ParserCsv.csproj" />
+    <ProjectReference Include="..\Plugins\ParserGodot\ParserGodot.csproj" />
     <ProjectReference Include="..\Plugins\ParserJson\ParserJson.csproj" />
     <ProjectReference Include="..\Plugins\ParserLinuxLogs\ParserLinuxLogs.csproj" />
     <ProjectReference Include="..\Plugins\ParserLogcat\ParserLogcat.csproj" />
