@@ -263,6 +263,21 @@ public class PluginLoaderTests
     }
 
     [Fact]
+    public void RecorderDoesNotOpenPerformanceCountersDuringInitialization()
+    {
+        var host = new TestHost();
+        var plugin = new PerfCounterRecorderPlugin();
+
+        plugin.Initialize(host);
+
+        // Opening the real Windows counters (especially the GPU instance enumeration) takes
+        // well over a second; it must wait until the user actually starts a recording.
+        Assert.Null(plugin.Sampler);
+        Assert.False(plugin.IsRecording);
+        Assert.Single(host.ToolbarItems);
+    }
+
+    [Fact]
     public void TheRecorderPluginLoadsAndContributesItsToolbarItem()
     {
         string root = NewPluginRoot();

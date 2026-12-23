@@ -12,23 +12,39 @@ namespace LumeLite.Core.Plugins;
 /// </summary>
 public static class PluginLoader
 {
+    private sealed record PreparedPlugin(
+        string Name,
+        PluginLoadContext? Context,
+        Type? PluginType,
+        bool Failed);
+
     public static IReadOnlyList<LoadedPlugin> LoadAll(string pluginsDirectory, IPluginHost host)
     {
         var loaded = new List<LoadedPlugin>();
 
         if (!Directory.Exists(pluginsDirectory)) return loaded;
 
+        var candidates = new List<(string Name, string Path)>();
         foreach (string directory in Directory.EnumerateDirectories(pluginsDirectory)
                                                    .OrderBy(d => d, StringComparer.OrdinalIgnoreCase))
         {
             string name = Path.GetFileName(directory);
             string path = Path.Combine(directory, name + ".dll");
             if (!File.Exists(path)) continue;
+            candidates.Add((name, path));
+        }
 
+        // Loading the assemblies and reflecting over their types is filesystem- and
+        // metadata-bound. Do it in parallel; Initialize stays sequential on the caller's
+        // thread because plugins register into shared, non-thread-safe host collections.
+        var prepared = new PreparedPlugin?[candidates.Count];
+        Parallel.For(0, candidates.Count, i =>
+        {
+            var (name, path) = candidates[i];
             PluginLoadContext? context = null;
             try
             {
-                context = new PluginLoadContext(path, directory, typeof(ILogViewerPlugin).Assembly);
+                context = new PluginLoadContext(path, Path.GetDirectoryName(path)!, typeof(ILogViewerPlugin).Assembly);
                 Assembly assembly = context.LoadFromAssemblyPath(Path.GetFullPath(path));
 
                 Type? pluginType = GetLoadableTypes(assembly)
@@ -38,21 +54,38 @@ public static class PluginLoader
                     .OrderBy(t => t.FullName, StringComparer.Ordinal)
                     .FirstOrDefault();
 
-                if (pluginType is null)
-                {
-                    context.Unload();
-                    continue;
-                }
+                prepared[i] = pluginType is null
+                    ? new PreparedPlugin(name, context, null, Failed: false)
+                    : new PreparedPlugin(name, context, pluginType, Failed: false);
+            }
+            catch (Exception)
+            {
+                context?.Unload();
+                prepared[i] = new PreparedPlugin(name, null, null, Failed: true);
+            }
+        });
 
-                var plugin = (ILogViewerPlugin)Activator.CreateInstance(pluginType)!;
+        foreach (PreparedPlugin item in prepared!)
+        {
+            if (item.PluginType is null)
+            {
+                item.Context?.Unload();
+                if (item.Failed) host.SetStatus($"Plugin {item.Name} could not be loaded.");
+                continue;
+            }
+
+            PluginLoadContext? context = item.Context;
+            try
+            {
+                var plugin = (ILogViewerPlugin)Activator.CreateInstance(item.PluginType)!;
                 plugin.Initialize(host);
-                loaded.Add(new LoadedPlugin(plugin, context));
+                loaded.Add(new LoadedPlugin(plugin, context!));
                 context = null;   // ownership passed to LoadedPlugin
             }
             catch (Exception)
             {
                 context?.Unload();
-                host.SetStatus($"Plugin {name} could not be loaded.");
+                host.SetStatus($"Plugin {item.Name} could not be loaded.");
             }
         }
 

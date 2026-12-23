@@ -5,6 +5,7 @@ using LumeLite.Core.Composition;
 using LumeLite.Core.Metrics;
 using LumeLite.Core.Plugins;
 using LumeLite.Core.Services;
+using LumeLite.WPF.Services;
 using LumeLite.WPF.ViewModels;
 
 namespace LumeLite.WPF;
@@ -47,6 +48,12 @@ public partial class App : Application
         sc.AddSingleton<MainViewModel>();
 
         _services = sc.BuildServiceProvider();
+
+        // Resolve the saved theme before the first window exists. Applying it afterwards
+        // would clear and reload the merged dictionary under a live visual tree and force
+        // every DynamicResource to resolve a second time.
+        var savedSession = _services.GetRequiredService<SessionService>().Load();
+        ThemeService.Apply(savedSession.UiState.IsLightTheme);
 
         var vm = _services.GetRequiredService<MainViewModel>();
 

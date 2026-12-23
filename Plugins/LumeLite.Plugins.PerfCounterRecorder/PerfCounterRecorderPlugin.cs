@@ -33,29 +33,50 @@ public sealed class PerfCounterRecorderPlugin : ILogViewerPlugin
     public string Id          => "perfcounter-recorder";
     public string DisplayName => "Performance counter recorder";
 
-    /// <summary>Exposed for tests that drive ticks without a running dispatcher.</summary>
+    /// <summary>
+    /// The sampler is created eagerly only when a source was injected (tests); the real
+    /// Windows counter source is built on the first Toggle. Opening every counter - enumerating
+    /// the hundreds of GPU Engine instances included - took well over a second and used to
+    /// block application startup before the main window was even shown.
+    /// </summary>
     public MetricSampler? Sampler => _sampler;
 
     public bool IsRecording => _sampler?.IsRecording ?? false;
 
     public void Initialize(IPluginHost host)
     {
-        _host   = host;
-        _source = _injectedSource ?? new WindowsCounterSource(PerfCounterNames.FromRegistry());
-        _store  = host.Services.GetService(typeof(MetricStore)) as MetricStore
-                  ?? throw new InvalidOperationException("MetricStore is not registered.");
+        _host  = host;
+        _store = host.Services.GetService(typeof(MetricStore)) as MetricStore
+                 ?? throw new InvalidOperationException("MetricStore is not registered.");
 
-        _sampler = new MetricSampler(_source, _store);
-        _sampler.Sampled += () => _host?.NotifyMetricDataChanged();
+        if (_injectedSource is not null) EnsureSampler();
 
         _item = new RecorderToolbarItem(Toggle);
         host.AddToolbarItem(_item);
     }
 
+    private void EnsureSampler()
+    {
+        if (_sampler is not null || _host is null || _store is null) return;
+
+        try
+        {
+            _source = _injectedSource ?? new WindowsCounterSource(PerfCounterNames.FromRegistry());
+            _sampler = new MetricSampler(_source, _store);
+            _sampler.Sampled += () => _host?.NotifyMetricDataChanged();
+        }
+        catch (Exception ex)
+        {
+            _host.SetStatus($"Performance counters unavailable: {ex.Message}");
+        }
+    }
+
     private void Toggle()
     {
-        if (_sampler is null || _source is null || _store is null || _host is null || _item is null)
-            return;
+        if (_item is null || _host is null || _store is null) return;
+
+        EnsureSampler();
+        if (_sampler is null || _source is null) return;
 
         if (_sampler.IsRecording)
         {

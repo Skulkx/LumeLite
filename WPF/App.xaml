@@ -5,9 +5,10 @@
              xmlns:conv="clr-namespace:LumeLite.WPF.Converters">
     <Application.Resources>
         <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="Themes/DarkTheme.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
+            <!-- The theme dictionary is applied by ThemeService.Apply in App.OnStartup, before
+                 the window is created, using the theme saved in the session. Keeping a default
+                 dictionary here would parse it only to replace it immediately for light-theme
+                 users. -->
 
             <!-- Converters -->
             <conv:HexToSolidBrushConverter         x:Key="HexToBrush"/>
